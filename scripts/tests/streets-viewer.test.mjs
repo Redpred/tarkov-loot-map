@@ -16,6 +16,27 @@ test('screen clusters retain every point and expand when zoomed apart',()=>{
   assert.equal(new Set(clusters.flatMap(c=>c.members)).size,50);
   assert.equal(clusterScreenPoints(near.map((p,i)=>({...p,x:i*40})),26).length,50);
 });
+test('panning across screen cells preserves membership and the representative, including on map grid edges',()=>{
+  const points=[
+    {point:{id:'b'},x:-24.8,y:5.1},{point:{id:'a'},x:-10.1,y:8.6},
+    {point:{id:'c'},x:26,y:0},{point:{id:'d'},x:31,y:0},
+  ];
+  for(const [dx,dy] of [[0,0],[1,0],[8.6,-1.4],[26,26],[-38.2,17.1]]){
+    const moved=points.map(p=>({...p,x:p.x+dx,y:p.y+dy}));
+    const clusters=clusterScreenPoints(moved,26,{x:dx,y:dy});
+    assert.deepEqual(clusters.map(c=>[c.point.id,c.members.map(p=>p.id)]),[['a',['b','a']],['c',['c','d']]]);
+    assert.equal(clusters[0].x,moved[1].x);
+    assert.equal(clusters[0].y,moved[1].y);
+  }
+});
+test('the representative is nearest the centroid, with stable IDs breaking numerical ties',()=>{
+  const entries=[['b',8],['a',12+1e-9],['z',3],['y',17]].map(([id,x])=>({point:{id},x,y:8}));
+  for(const order of [entries,[...entries].reverse()]){
+    assert.equal(clusterScreenPoints(order,26)[0].point.id,'a');
+    const withCentre=[...order,{point:{id:'zz'},x:10,y:8}];
+    assert.equal(clusterScreenPoints(withCentre,26)[0].point.id,'zz');
+  }
+});
 test('street and factory customizations have independent persistent storage',()=>{
   assert.notEqual(ATLAS_MAPS.streets.settingsKey,ATLAS_MAPS.factory.settingsKey);
   assert.equal(ATLAS_MAPS.factory.settingsKey,'factory-marker-icons-v1');

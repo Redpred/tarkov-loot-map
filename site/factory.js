@@ -102,6 +102,9 @@ let sectorStreamer=null,navigatorDraw=null;
 window.addEventListener('pagehide',event=>{if(!event.persisted)sectorStreamer?.dispose();});
 const displayClusters=new Map();
 const displayPositions=new Map();
+const clusterCountLayer=$('clusterCounts'),clusterBadges=[];
+const badgeProjection=new THREE.Matrix4(),badgePosition=new THREE.Vector3();
+let pendingBadgeClusters=null;
 const viewport=$('viewport'), scene=new THREE.Scene();
 const regionLabels=createRegionLabels({map:MAP.id,viewport,onChange:()=>{refreshRegionVolumes();invalidate();}});
 scene.background=new THREE.Color('#101820');
@@ -182,6 +185,7 @@ function render(now){
     if(state.data)regionLabels.render({camera,band:'all',...floorBounds(),heightAt:buildingCutView.highAt,firstPerson:Boolean(firstPerson.mode),distance:Math.min(viewSettings.drawDistance,160)});
   }else if(!overlayTimer){overlayTimer=setTimeout(()=>{overlayTimer=null;invalidate();},1000/viewSettings.markerHz-(now-lastOverlay)+1);}
   updateScreenshotMarker();renderer.render(scene,camera);
+  positionClusterBadges();
   if(firstPerson.mode){const p=camera.position;$('playerPosition').textContent=`飞行 · X ${p.x.toFixed(1)} / Y ${p.y.toFixed(1)} / Z ${(-p.z).toFixed(1)}`;$('scaleLabel').textContent='';}
   else{const width=viewport.clientWidth;const span=(camera.right-camera.left)/camera.zoom;$('scaleLabel').textContent=`${(span*100/width).toFixed(1)} m / 100 px`;}}
 function invalidate(){if(!pageSuspended&&!requested){requested=true;requestAnimationFrame(render);}}
@@ -345,16 +349,70 @@ async function applyIconSettings(batch,persist=true){
 let storageRefresh=Promise.resolve();
 window.addEventListener('storage',event=>{if(event.key===MAP.settingsKey&&markerIcons&&state.data)storageRefresh=storageRefresh.then(()=>applyIconSettings({[MAP.id]:readMapIconSettings(localStorage,MAP,markerIcons.manifest.entries)},false)).catch(error=>notice(error.message));});
 function removeCloud(cloud){if(cloud){cloud.removeFromParent();cloud.geometry.dispose();cloud.material.dispose();}}
+function syncClusterBadges(clusters){
+  let used=0;
+  for(const [pointIndex,cluster] of clusters.entries()){
+    if(cluster.members.length<2)continue;
+    let badge=clusterBadges[used];
+    if(!badge){
+      badge={element:document.createElement('span'),pointIndex};
+      clusterCountLayer.append(badge.element);
+      clusterBadges.push(badge);
+    }
+    badge.pointIndex=pointIndex;
+    const count=String(cluster.members.length);
+    if(badge.element.textContent!==count)badge.element.textContent=count;
+    used++;
+  }
+  while(clusterBadges.length>used)clusterBadges.pop().element.remove();
+}
+function positionClusterBadges(){
+  // Filter changes can regroup between frames. Publish their badges with the new cloud.
+  if(pendingBadgeClusters){
+    syncClusterBadges(pendingBadgeClusters);
+    pendingBadgeClusters=null;
+  }
+  if(!clusterBadges.length)return;
+  // Use the same vertices and transforms as the marker cloud drawn this frame.
+  const positions=markerObject.geometry.getAttribute('position');
+  badgeProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(markerObject.matrixWorld);
+  const halfWidth=viewport.clientWidth/2,halfHeight=viewport.clientHeight/2;
+  for(const {element,pointIndex} of clusterBadges){
+    badgePosition.fromBufferAttribute(positions,pointIndex).applyMatrix4(badgeProjection);
+    const {x,y,z}=badgePosition;
+    element.hidden=z< -1||z>1;
+    element.style.translate=`${(x+1)*halfWidth+8}px ${(1-y)*halfHeight+7}px`;
+  }
+}
 function refreshMarkers(){
   displayClusters.clear();let points=state.visible;
   {
-    camera.updateMatrixWorld();const v=new THREE.Vector3(),w=viewport.clientWidth,h=viewport.clientHeight,projected=[];
-    for(const point of points){const p=unityToView(displayPositions.get(point.id)||point.position);v.set(p.x,p.y+.07,p.z);if(firstPerson.mode&&v.distanceTo(camera.position)>viewSettings.markerDistance)continue;v.project(camera);const x=(v.x+1)*w/2,y=(1-v.y)*h/2;
-      if(v.z>=-1&&v.z<=1&&x>=-30&&x<=w+30&&y>=-30&&y<=h+30)projected.push({point,x,y});}
-    const clusters=limitMarkers(firstPerson.mode?projected.map(p=>({...p,members:[p.point]})):clusterScreenPoints(projected,state.markerStyle==='icons'?state.markerSize:14),viewSettings.maxMarkers,w,h,state.selected?.id);
+    camera.updateMatrixWorld();
+    const v=new THREE.Vector3(),w=viewport.clientWidth,h=viewport.clientHeight,projected=[];
+    const cellSize=state.markerStyle==='icons'?state.markerSize:14;
+    const inView=(x,y,pad)=>x>=-pad&&x<=w+pad&&y>=-pad&&y<=h+pad;
+    // Keep all possible neighbours of a visible representative, even beyond the viewport.
+    const padding=firstPerson.mode?30:30+cellSize;
+    for(const point of points){
+      const p=unityToView(displayPositions.get(point.id)||point.position);
+      v.set(p.x,p.y+.07,p.z);
+      if(firstPerson.mode&&v.distanceTo(camera.position)>viewSettings.markerDistance)continue;
+      v.project(camera);
+      const x=(v.x+1)*w/2,y=(1-v.y)*h/2;
+      if(v.z>=-1&&v.z<=1&&inView(x,y,padding))projected.push({point,x,y});
+    }
+    let candidates;
+    if(firstPerson.mode){
+      candidates=projected.map(p=>({...p,members:[p.point]}));
+    }else{
+      v.copy(mapCenter).project(camera);
+      const origin={x:(v.x+1)*w/2,y:(1-v.y)*h/2};
+      candidates=clusterScreenPoints(projected,cellSize,origin).filter(c=>inView(c.x,c.y,30));
+    }
+    const clusters=limitMarkers(candidates,viewSettings.maxMarkers,w,h,state.selected?.id);
     for(const c of clusters)displayClusters.set(c.point.id,c);
     points=clusters.map(c=>c.point);
-    $('clusterCounts').innerHTML=viewSettings.showClusterCounts?clusters.filter(c=>c.members.length>1).map(c=>`<span style="left:${c.x+8}px;top:${c.y+7}px">${c.members.length}</span>`).join(''):'';
+    pendingBadgeClusters=viewSettings.showClusterCounts?clusters:[];
   }
   state.displayPoints=points;
   const styleKey=`${iconRevision}:${state.markerStyle}:${state.markerSize}:${renderer.getPixelRatio()}:${Boolean(firstPerson.mode)}:${state.cut}:${buildingCutView.revision}`;

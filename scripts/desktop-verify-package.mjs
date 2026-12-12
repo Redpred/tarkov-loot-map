@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {runtimePackages} from './lib/desktop-runtime-dependencies.mjs';
 import {fileDigest, verifyEmbeddedArchive} from './lib/desktop-offline-artifact.mjs';
 import {GITHUB_ASSET_LIMIT} from './lib/desktop-offline-profile.mjs';
+import {compactDesktopFloorLayout, desktopFloorRoot} from './lib/desktop-floor-assets.mjs';
 import {ATLAS_MAPS} from '../site/atlas-maps.js';
 
 const root = path.resolve(import.meta.dirname, '..'), output = path.resolve(root, process.argv[2] || 'dist/desktop');
@@ -31,7 +32,10 @@ for (const entry of inventory.files) {
   const content = extract(entry.path);
   assert.equal(content.length, entry.bytes, entry.path);
   assert.equal(digest(content), entry.sha256, entry.path);
-  assert.equal(digest(await fs.readFile(path.join(root, entry.path))), entry.sha256, `Stale build: ${entry.path}`);
+  const source = await fs.readFile(path.join(root, entry.path));
+  const compact = process.env.TARKOV_DESKTOP_FLOORS === 'compact' &&
+    entry.path.startsWith(desktopFloorRoot) && entry.path.endsWith('/tiles.json') && compactDesktopFloorLayout(source);
+  assert.equal(digest(compact ? Buffer.from(JSON.stringify(compact.layout)) : source), entry.sha256, `Stale build: ${entry.path}`);
 }
 const actual = asar.listPackage(archive).map(file => file.replaceAll('\\', '/').replace(/^\//, ''));
 const runtimeDependencies = await runtimePackages(path.join(root, 'desktop'));

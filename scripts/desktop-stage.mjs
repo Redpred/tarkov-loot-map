@@ -4,9 +4,8 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {runtimePackages, stageRuntimePackages} from './lib/desktop-runtime-dependencies.mjs';
 import {verifyProjectAssets} from './lib/project-assets.mjs';
-import {desktopFloorAssets} from './lib/desktop-floor-assets.mjs';
+import {compactDesktopFloorLayout, desktopFloorAssets, desktopFloorRoot} from './lib/desktop-floor-assets.mjs';
 const compactFloors = process.env.TARKOV_DESKTOP_FLOORS === 'compact';
-const floorRoot = 'site/images/map-floors/';
 const root = path.resolve(import.meta.dirname, '..'), stage = path.join(root, 'work/desktop-stage/app');
 const lock = JSON.parse(await fs.readFile(path.join(root,'desktop/resources.lock.json'),'utf8'));
 const release = JSON.parse(await fs.readFile(path.join(root,'desktop/resource-release.json'),'utf8'));
@@ -41,17 +40,14 @@ const floorAssets = await desktopFloorAssets(root);
 const compactLayouts = new Map();
 if (compactFloors) {
   for (const file of floorAssets.filter(file => file.endsWith('/tiles.json'))) {
-    const layout = JSON.parse(await fs.readFile(path.join(root, file), 'utf8'));
-    if (layout.levels.length < 2) continue;
-    const {density} = layout.levels.pop();
-    for (const tiles of Object.values(layout.tiles)) delete tiles[density];
-    compactLayouts.set(file.slice(0, -'tiles.json'.length), {layout, density});
+    const compact = compactDesktopFloorLayout(await fs.readFile(path.join(root, file)));
+    if (compact) compactLayouts.set(file.slice(0, -'tiles.json'.length), compact);
   }
 }
 files.push(...floorAssets.filter(file => {
-  if (!compactFloors || !file.startsWith(floorRoot)) return true;
-  const [map, directory, , density] = file.slice(floorRoot.length).split('/');
-  return directory !== 'tiles' || Number(density) !== compactLayouts.get(floorRoot + map + '/')?.density;
+  if (!compactFloors || !file.startsWith(desktopFloorRoot)) return true;
+  const [map, directory, , density] = file.slice(desktopFloorRoot.length).split('/');
+  return directory !== 'tiles' || Number(density) !== compactLayouts.get(desktopFloorRoot + map + '/')?.density;
 }));
 for (const relative of [...new Set(files)].sort()) {
   const source = path.join(root, relative), target = path.join(stage, relative), stat = await fs.lstat(source);

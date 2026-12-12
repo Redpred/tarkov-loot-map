@@ -18,3 +18,13 @@ export async function desktopFloorAssets(root) {
   }
   return files;
 }
+
+export const desktopFloorRoot = 'site/images/map-floors/';
+
+export function compactDesktopFloorLayout(source) {
+  const layout = JSON.parse(source);
+  if (layout.levels.length < 2) return null;
+  const {density} = layout.levels.pop();
+  for (const tiles of Object.values(layout.tiles)) delete tiles[density];
+  return {layout, density};
+}

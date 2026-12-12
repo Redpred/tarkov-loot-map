@@ -10,7 +10,7 @@ const args=process.argv.slice(2),out=path.resolve(root,args[args.indexOf('--out'
 if(args.indexOf('--out')<0&&args.length)throw Error('Use --out <directory>');
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex'),inputs=[];
 function read(file){const b=fs.readFileSync(path.join(root,file));inputs.push({path:file,sha256:hash(b)});return JSON.parse(b);}
-const source=read('data/spt-source.json'),manifest=read('data/bosses/1ee2b75/manifest.json');
+const source=read('data/spt-source.json'),sourceManifest=`data/bosses/${source.commit.slice(0,7)}/manifest.json`,manifest=read(sourceManifest);
 if(source.commit!==manifest.commit||source.eftBuild!==manifest.eftBuild)throw Error('Boss/map source mismatch');
 for(const f of manifest.files)if(hash(fs.readFileSync(path.join(root,f.path)))!==f.sha256)throw Error('Modified boss source '+f.path);
 const db=source.databasePath,zh=read(`${db}/locales/global/ch.json`),en=read(`${db}/locales/global/en.json`),templates=read(`${db}/templates/items.json`);
@@ -93,7 +93,7 @@ const write=(name,data)=>{const bytes=Buffer.from(JSON.stringify(data));fs.write
 const runtimeManifest={version:1,eftBuild:source.eftBuild,sourceCommit:source.commit,catalog:write('catalog.json',catalog),maps:{}};
 for(const [id,data]of Object.entries(mapData))runtimeManifest.maps[id]=write(`maps/${id}.json`,data);
 fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(runtimeManifest));
-fs.writeFileSync(path.join(out,'audit.json'),JSON.stringify({inputs,sourceManifest:'data/bosses/1ee2b75/manifest.json',rejected,
+fs.writeFileSync(path.join(out,'audit.json'),JSON.stringify({inputs,sourceManifest,rejected,
   rangeMeaning:'Matching point-associated sphere collider, not a patrol boundary or proof of uniform spawning within the sphere.',
   probabilityPolicy:'Only explicit non-triggered, non-karma, non-forced wave configuration; never per-point or item weights.'},null,2));
 console.log(JSON.stringify({roles:catalog.roles.length,appearances:appearances.length,items:Object.keys(items).length,

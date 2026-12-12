@@ -8,6 +8,8 @@ import {ATLAS_MAPS} from '../site/atlas-maps.js';
 const root=path.resolve(import.meta.dirname,'..');
 const arg=(name,fallback)=>{const i=process.argv.indexOf(name);return i<0?fallback:process.argv[i+1];};
 const evidence=arg('--evidence','work/region-volumes-20261019/extracted');
+const site=arg('--site','site');
+const existingRegionVolumes=arg('--preserve-region-volumes',null);
 const output=path.resolve(root,arg('--out','work/region-names-20261019/staged-volumes'));
 if(!output.startsWith(path.join(root,'work')+path.sep))throw Error('Generate an independent staging version under work/ first');
 const read=file=>JSON.parse(fs.readFileSync(path.resolve(root,file),'utf8').replace(/^\uFEFF/,''));
@@ -15,18 +17,27 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const hash=file=>sha(fs.readFileSync(path.resolve(root,file)));
 const canonicalHash=value=>sha(JSON.stringify(value));
 const buildingsPath=arg('--buildings','work/region-names-20261019/buildings/building-volumes.json');
-const buildings=read(buildingsPath),buildingsAudit=read(path.posix.join(path.posix.dirname(buildingsPath),'audit.json'));
-if(buildings.schemaVersion!==1||buildings.coordinateSystem!=='unity-world-xyz')throw Error('Unexpected building data');
-// Geometry binary SHA validation is performed by build-building-volumes.mjs;
-// here bind its retained envelopes to the current manifests and source labels.
-for(const [file,info] of Object.entries(buildingsAudit.inputs).filter(([file])=>file.endsWith('.json'))){
-  if(hash(file)!==info.sha256)throw Error(`Building source changed: ${file}`);
-}
-const repairsPath='data/tasks/20261013-901f569-point-repairs/positions.json';
-const repairs=read(repairsPath),repairManifest=read('data/tasks/20261013-901f569-point-repairs/manifest.json');
-if(hash(repairsPath)!==repairManifest.files.find(f=>f.path==='positions.json')?.sha256||repairs.source.eftBuild!==47965)throw Error('Task repair identity mismatch');
 const manifestPath=`${evidence}/manifest.json`,manifest=read(manifestPath);
-if(manifest.eftBuild!==47965||manifest.eftVersion!=='1.2.0.0.47965')throw Error('Wrong collider source version');
+const build=manifest.eftBuild;
+if(!Number.isInteger(build)||!manifest.eftVersion.endsWith(`.${build}`))throw Error('Wrong collider source version');
+const pointer=read(arg('--task-source','data/task-source.json'));
+const taskManifest=read(pointer.manifestPath);
+if(pointer.eftBuild!==build||hash(pointer.manifestPath)!==pointer.manifestSha256)throw Error('Task package version mismatch');
+const repairDir=`${pointer.packagePath}-point-repairs`;
+const repairsPath=build===47965?`${repairDir}/positions.json`:`${pointer.packagePath}/${taskManifest.positionSupplement}`;
+const repairManifest=build===47965?read(`${repairDir}/manifest.json`):taskManifest;
+const repairFile=build===47965?'positions.json':taskManifest.positionSupplement;
+const repairs=read(repairsPath);
+if(hash(repairsPath)!==repairManifest.files.find(f=>f.path===repairFile)?.sha256||repairs.source.eftBuild!==build)throw Error('Task repair identity mismatch');
+let buildings;
+if(!existingRegionVolumes){
+  buildings=read(buildingsPath);
+  const buildingsAudit=read(path.posix.join(path.posix.dirname(buildingsPath),'audit.json'));
+  if(buildings.schemaVersion!==1||buildings.coordinateSystem!=='unity-world-xyz')throw Error('Unexpected building data');
+  for(const [file,info] of Object.entries(buildingsAudit.inputs).filter(([file])=>file.endsWith('.json'))){
+    if(hash(file)!==info.sha256)throw Error(`Building source changed: ${file}`);
+  }
+}
 for(const file of manifest.sourceFiles)if(hash(file.path)!==file.sha256)throw Error(`Collider source changed: ${file.path}`);
 const levels=new Map();
 for(const [level,info] of Object.entries(manifest.levels)){
@@ -47,15 +58,15 @@ const volumeKey=volumes=>JSON.stringify(volumes.map(v=>({type:v.type,corners:v.c
 const write=(file,value)=>{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(value));};
 const stats=[],unmatched=[],inputs=[],allOutputs=[];
 inputs.push({path:repairsPath,sha256:hash(repairsPath)});
-inputs.push({path:buildingsPath,sha256:hash(buildingsPath)});
+if(buildings)inputs.push({path:buildingsPath,sha256:hash(buildingsPath)});
 for(const map of Object.values(ATLAS_MAPS)){
   const candidates=(manifest.maps[map.id]||[]).flatMap(lv=>levels.get(lv)||[]);
   for(const [kind,baseFile,destination] of [
-    ['poi',`site/data/${map.id}-pois.json`,`data/volumes/${map.id}.json`],
-    ['task',`site/data/tasks/maps/${map.id}.json`,`data/tasks/volumes/${map.id}.json`]
+    ['poi',`${site}/data/${map.id}-pois.json`,`data/volumes/${map.id}.json`],
+    ['task',`${site}/data/tasks/maps/${map.id}.json`,`data/tasks/volumes/${map.id}.json`]
   ]){
     const base=read(baseFile),points={},counts={mapId:map.id,kind,total:base.points.length,withOutline:0,volumePoints:0,uniqueVolumes:0,noVolume:0};
-    if(base.sources?.spt?.eftBuild!==47965)throw Error(`Wrong point source version: ${baseFile}`);
+    if(base.sources?.spt?.eftBuild!==build)throw Error(`Wrong point source version: ${baseFile}`);
     inputs.push({path:baseFile,sha256:hash(baseFile),canonicalSha256:canonicalHash(base)});
     const unique=new Set();
     for(const p of base.points){
@@ -85,7 +96,7 @@ for(const map of Object.values(ATLAS_MAPS)){
       points[p.id]=row.volumes.map(v=>({type:v.type,corners:v.corners,source:{
         level:v.source.level,componentId:v.source.componentId,gameObjectId:v.source.gameObjectId,class:v.source.class,
         colliderId:v.source.colliderId,transformId:v.source.transformId,relation:v.source.relation,
-        colliderEnabled:v.source.colliderEnabled,isTrigger:v.source.isTrigger,eftBuild:47965,
+        colliderEnabled:v.source.colliderEnabled,isTrigger:v.source.isTrigger,eftBuild:build,
         ...(transitBinding&&row.class==='TransitPoint'?{taskTransitBinding:{...transitBinding,path:repairsPath,sha256:hash(repairsPath)}}:{}),
         evidence:`${evidence}/level${row.level}.json`,evidenceSha256:manifest.levels[row.level].sha256,
         sourceFile:manifest.sourceFiles.find(f=>f.path.endsWith(`/level${row.level}`))?.path,
@@ -93,18 +104,29 @@ for(const map of Object.values(ATLAS_MAPS)){
       counts.volumePoints++;unique.add(volumeKey(row.volumes));
     }
     counts.uniqueVolumes=unique.size;
-    const sidecar={version:1,mapId:map.id,eftBuild:47965,baseSha256:canonicalHash(base),points,
+    const sidecar={version:1,mapId:map.id,eftBuild:build,baseSha256:canonicalHash(base),points,
       source:{manifest:manifestPath,manifestSha256:hash(manifestPath),coordinateSystem:'Unity XYZ',binding:'typed source identity + source level when present + world center within original 0.01 m rounding + footprint check'},
       ...(kind==='poi'?{regions:{}}:{})};
     if(kind==='poi'){
-      const regionPath=`site/data/${map.id}-regions.json`,regionData=read(regionPath);
+      const regionPath=`${site}/data/${map.id}-regions.json`,regionData=read(regionPath);
       sidecar.regionBaseSha256=canonicalHash(regionData);
       inputs.push({path:regionPath,sha256:hash(regionPath),canonicalSha256:sidecar.regionBaseSha256});
-      const geometry=read(`site/${map.geometry}`);
+      const geometry=read(`${site}/${map.geometry}`);
       sidecar.regionGeometrySha256=geometry.sourceGeometrySha256||geometry.sha256;
+      if(existingRegionVolumes){
+        const previousFile=`${existingRegionVolumes}/data/volumes/${map.id}.json`,previous=read(previousFile);
+        const previousLabels=read(`${existingRegionVolumes}/data/${map.id}-regions.json`);
+        if(previous.regionBaseSha256!==canonicalHash(previousLabels)||previous.regionGeometrySha256!==sidecar.regionGeometrySha256)throw Error(`Prior building geometry mismatch: ${map.id}`);
+        inputs.push({path:previousFile,sha256:hash(previousFile)});
+        for(const label of regionData.labels){
+          if(previous.regions?.[label.id]&&previousLabels.labels.some(p=>p.id===label.id&&p.en===label.en&&p.position.x===label.position.x&&p.position.z===label.position.z)){
+            sidecar.regions[label.id]=previous.regions[label.id];
+          }
+        }
+      }
       for(const label of regionData.labels){
-        const record=buildings.regions[label.id];if(!record)continue;
-        if(record.source.eftBuild!==47965||record.source.geometrySha256!==sidecar.regionGeometrySha256)throw Error(`Stale building: ${label.id}`);
+        const record=buildings?.regions[label.id];if(!record)continue;
+        if(record.source.eftBuild!==build||record.source.geometrySha256!==sidecar.regionGeometrySha256)throw Error(`Stale building: ${label.id}`);
         const evidenceFile=record.source.evidence.split('#')[0];
         const source={...record.source,evidence:`${path.posix.dirname(buildingsPath)}/${record.source.evidence}`,
           evidenceSha256:hash(`${path.posix.dirname(buildingsPath)}/${evidenceFile}`)};
@@ -115,7 +137,7 @@ for(const map of Object.values(ATLAS_MAPS)){
     write(path.join(output,destination),sidecar);allOutputs.push(destination);stats.push(counts);
   }
 }
-const audit={version:1,eftBuild:47965,inputs,manifest:{path:manifestPath,sha256:hash(manifestPath)},stats,unmatched,
+const audit={version:1,eftBuild:build,inputs,manifest:{path:manifestPath,sha256:hash(manifestPath)},stats,unmatched,
   exclusions:['Ordinary item/door positions have no gameplay volume association.','SpawnPointMarker sphere references are inventoried, but not treated as playable spawn area without proven semantics.','Building envelopes are generated and verified separately.'],
   outputs:allOutputs.map(file=>({path:file,sha256:sha(fs.readFileSync(path.join(output,file)))}))};
 write(path.join(output,'volume-audit.json'),audit);

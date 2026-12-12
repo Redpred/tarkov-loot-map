@@ -5,6 +5,7 @@
   "directories": {"app": "../work/desktop-stage/app", "output": "../dist/desktop"},
   "files": ["**/*"],
   "asar": true,
+  "asarUnpack": ["site/images/map-floors/**/*"],
   "afterPack": "./installer-files.cjs",
   "npmRebuild": false,
   "electronLanguages": ["zh-CN", "en-US"],
@@ -24,5 +25,5 @@
     "artifactName": "TarkovLootMap-${version}-win-${arch}-setup.${ext}"
   },
   "detectUpdateChannel": false,
-  "publish": {"provider": "generic", "url": "https://github.com/Redpred/tarkov-loot-map/releases/download/desktop-v${version}/", "channel": "latest"}
+  "publish": {"provider": "generic", "url": "https://tarkovlootmap.com/desktop-updates/${version}/", "channel": "latest"}
 }

@@ -93,6 +93,7 @@
 .map-app .height-dialog{position:fixed;inset:auto 0 94px;margin:0 auto;width:min(350px,calc(100vw - 24px));max-height:65dvh;overflow:auto;box-sizing:border-box;padding:14px;border:1px solid #887344;border-radius:5px;background:#161c12fa;color:#d9d4ba;box-shadow:0 6px 30px #0009;z-index:12}
 .height-dialog-head{display:flex;align-items:center;justify-content:space-between}.height-dialog-head h2{font-size:15px;margin:0}.map-app .height-dialog-head button{width:40px;height:40px;font-size:20px}
 .map-app .height-dialog #heightSection{margin:0;border:0}.map-app .height-dialog #heightSection>summary{display:none}
+.map-app .height-dialog [hidden]{display:none}
 .map-app .height-dialog .range-label{display:flex;justify-content:space-between}.map-app .height-dialog input[type=range]{width:100%}
 .map-app .height-dialog .hint{font-size:12px;color:#c4bb97}
 @media(min-width:751px) and (max-width:1500px){.map-app .brand>span:last-child{display:none}.map-app .brand{padding-right:8px}.map-app>header{gap:10px}.map-app .heading,.map-app .map-switch-label{display:none}.map-app #mapSwitch{margin-left:auto;width:120px}.map-app .header-map-tools button span{display:none}.map-app .header-map-tools button{width:44px;padding:9px}.map-app #openMapKeys{padding-inline:10px}}

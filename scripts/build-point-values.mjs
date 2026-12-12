@@ -8,9 +8,16 @@ import {positive,normalized,roundEven,adjustedStaticWeight,forcedCapPlan,grouped
 
 const root=path.resolve(import.meta.dirname,'..'),read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
 const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-const commit='1ee2b758d2584958f103316ba3f3155f8fbe103e';
-if(SPT_SOURCE.commit!==commit)throw new Error('Point model rules require the pinned 1ee2b75 source');
-const configDir=path.join(root,'data/point-values/1ee2b75'),config=read(path.join(configDir,'location.json')),itemConfig=read(path.join(configDir,'item.json')),season=read(path.join(configDir,'seasonalevents.json'));
+const commit=SPT_SOURCE.commit,reference=`data/point-values/${commit.slice(0,7)}`,configDir=path.join(root,reference);
+const legacy=commit==='1ee2b758d2584958f103316ba3f3155f8fbe103e';
+if(!legacy){
+  const manifest=read(path.join(configDir,'manifest.json'));
+  if(manifest.commit!==commit||manifest.eftBuild!==SPT_SOURCE.eftBuild)throw Error('Point model source mismatch');
+  for(const {path:file,sha256} of Object.values(manifest.files)){
+    if(!file.startsWith(reference+'/')||sha(path.join(root,file))!==sha256)throw Error(`Point model input changed: ${file}`);
+  }
+}
+const config=read(path.join(configDir,'location.json')),itemConfig=read(path.join(configDir,'item.json')),season=read(path.join(configDir,'seasonalevents.json'));
 const lootConfig=read(path.join(configDir,'loot.json'));
 if(Object.values(lootConfig.looseLoot).some(rows=>rows.length))throw new Error('Custom loose additions require a new source adapter');
 const templates=read(path.join(SPT_DB,'templates/items.json')),globals=read(path.join(configDir,'globals.json'));
@@ -67,7 +74,7 @@ for(const map of maps){
   }
   const raw=Object.keys(sourceFiles).length?read(path.join(loc,'looseLoot.json')):{spawnpoints:[],spawnpointsForced:[]};
   const rawStatics=Object.keys(sourceFiles).length?read(path.join(loc,'statics.json')):{containers:{}};
-  const loose=data.points.filter(p=>p.kind==='loose').map(p=>({...p,disabled:/^christmas/i.test(p.sourceId)||!p.forced&&!p.alwaysSpawn&&(config.looseLootBlacklist[map.spt]||[]).includes(p.sourceId)}));
+  const loose=data.points.filter(p=>p.kind==='loose').map(p=>({...p,disabled:/^christmas/i.test(p.sourceId)||!legacy&&p.forced&&/scourge/i.test(p.sourceId)||!p.forced&&!p.alwaysSpawn&&(config.looseLootBlacklist[map.spt]||[]).includes(p.sourceId)}));
   for(const [id,chance] of Object.entries(lootConfig.looseLootSpawnPointAdjustments[map.spt]||{})){const p=loose.find(p=>!p.forced&&p.sourceId===id);if(p)p.sourceWeight=chance;}
   const selection=looseSelectionProbabilities(loose,{...data.spawnpointCount,multiplier:config.looseLootMultiplier[map.spt]??config.looseLootMultiplier.default,samples:4096});
   const containers=data.points.filter(p=>p.kind==='container'),randomGroups=new Map(),containerP=new Map(),settings=config.containerRandomisationSettings;

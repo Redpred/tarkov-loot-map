@@ -1,3 +1,5 @@
+import {FIGURINE_GROUP_BY_TEMPLATE} from './atlas-figurines.js';
+
 const asArray = value => Array.isArray(value) ? value : [];
 const text = value => typeof value === 'string' ? value.trim() : '';
 const normalized = value => text(value).toLocaleLowerCase().replace(/\s+/gu, ' ');
@@ -75,7 +77,9 @@ export function createItemIndex(data = {}, prepared = null) {
 function finishIndex(data, items, pointItems) {
   const byId = new Map(items.map(item => [item.tpl, item]));
   const searchable = items.map(item => {
-    const fields = [item.name, item.en, item.tpl].map(normalized);
+    const group = FIGURINE_GROUP_BY_TEMPLATE.get(item.tpl);
+    const aliases = group || data?.items?.[item.tpl]?.markerFamily === 'figurine' ? ['手办', '玩偶', group?.label] : [];
+    const fields = [item.name, item.en, item.tpl, ...aliases].map(normalized);
     return {item, fields, haystack: fields.join(' ')};
   });
 

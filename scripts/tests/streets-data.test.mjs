@@ -24,11 +24,12 @@ test('street dataset retains SPT records and uses exact client ID/template coord
   }
   for(const point of data.points.filter(p=>p.position))assert.ok(Object.values(point.position).every(Number.isFinite));
 });
-test('every street root candidate has its own local item icon and all markers resolve',()=>{
+test('street roots use their own icon when published and all markers resolve',()=>{
   const data=read('site/data/streets-atlas.json');const manifests=['factory/manifest.json','items/manifest.json','items/spt-extras.json'].map(p=>read('site/data/icons/'+p));
   const icons={items:Object.assign({},...manifests.map(m=>m.items)),entries:Object.assign({},...manifests.map(m=>m.entries))};
+  const unavailable=new Set(manifests.flatMap(m=>(m.unavailable||[]).map(item=>item.id)));
   for(const p of data.points){
     assert.ok(icons.entries[classifyPointMarker(p,data,icons).key]);
-    for(const c of candidatesFor(p,data))if(c.weight==null||c.weight>0)assert.ok(icons.items[c.tpl],`${c.tpl}: ${data.items[c.tpl]?.zh}`);
+    for(const c of candidatesFor(p,data))if(c.weight==null||c.weight>0)assert.ok(icons.items[c.tpl]||unavailable.has(c.tpl),`${c.tpl}: ${data.items[c.tpl]?.zh}`);
   }
 });

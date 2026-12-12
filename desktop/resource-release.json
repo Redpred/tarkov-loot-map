@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "resourceLockId": "e930400faf2d741b111a8f951254875f2988a40ddf37d68023605f085ea436b1",
+  "resourceLockId": "fd30377d870ebc84d2becd9c552df65c3944c6fc3c068c94fb8f02df19dfdbdb",
   "repository": "Redpred/tarkov-loot-map",
-  "tag": "resources-e930400faf2d741b111a8f951254875f2988a40ddf37d68023605f085ea436b1-r2",
+  "tag": "resources-fd30377d870ebc84d2becd9c552df65c3944c6fc3c068c94fb8f02df19dfdbdb-r2",
   "index": {
     "name": "resources-index.json",
-    "sha256": "b4b3a69aee0b82bcfb164520c496e19df0b89e1c271de1d3f74d4bf0dbd7e983",
-    "bytes": 5477284
+    "sha256": "c18513cd5ddc5cfa600bde5e00444922e9c8c63b95d0dd6fa67221afb81b6344",
+    "bytes": 1534023
   }
 }

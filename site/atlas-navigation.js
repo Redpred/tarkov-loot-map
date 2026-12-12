@@ -23,18 +23,40 @@ export function rebaseOrbitPivot(camera,controls,point){
   camera.updateMatrixWorld();return true;
 }
 
-export function pickSceneSurface(camera,ndc,meshes,low,high,visible=()=>true){
+export function pickSceneHit(camera,ndc,meshes,low,high,visible=()=>true){
   camera.updateMatrixWorld();
   const ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);
   // InstancedMesh broad-phase bounds are maintained when the height band changes.
   const hits=ray.intersectObjects(meshes.filter(m=>m.visible),false);
-  const hit=hits.find(h=>h.point.y>=low-.01&&h.point.y<=high+.01&&visible(h.point));
-  return hit?.point.clone()||null;
+  return hits.find(h=>h.point.y>=low-.01&&h.point.y<=high+.01&&visible(h.point))||null;
+}
+export function pickSceneSurface(camera,ndc,meshes,low,high,visible){
+  return pickSceneHit(camera,ndc,meshes,low,high,visible)?.point.clone()||null;
 }
 
 export function planePivot(camera,ndc,height){
   const ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);
   return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-height),new THREE.Vector3());
+}
+
+export function createSceneOverview(bounds){
+  const min=new THREE.Vector3().fromArray(bounds.min);
+  const size=new THREE.Vector3().fromArray(bounds.max).sub(min);
+  const center=min.addScaledVector(size,.5);
+  center.z=-center.z;
+  const axis=new THREE.Vector3();
+  function extent(x,y,rotation){
+    axis.set(x,y,0).applyQuaternion(rotation);
+    return Math.abs(axis.x)*size.x+Math.abs(axis.y)*size.y+Math.abs(axis.z)*size.z;
+  }
+  return {
+    center,distance:size.length()/2+1,
+    zoom(camera){
+      const width=(camera.right-camera.left)/extent(1,0,camera.quaternion);
+      const height=(camera.top-camera.bottom)/extent(0,1,camera.quaternion);
+      return .9*Math.min(width,height);
+    }
+  };
 }
 
 export function sectorDistance(sector,center){

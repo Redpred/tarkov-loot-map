@@ -4,6 +4,9 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {runtimePackages, stageRuntimePackages} from './lib/desktop-runtime-dependencies.mjs';
 import {verifyProjectAssets} from './lib/project-assets.mjs';
+import {desktopFloorAssets} from './lib/desktop-floor-assets.mjs';
+const compactFloors = process.env.TARKOV_DESKTOP_FLOORS === 'compact';
+const floorRoot = 'site/images/map-floors/';
 const root = path.resolve(import.meta.dirname, '..'), stage = path.join(root, 'work/desktop-stage/app');
 const lock = JSON.parse(await fs.readFile(path.join(root,'desktop/resources.lock.json'),'utf8'));
 const release = JSON.parse(await fs.readFile(path.join(root,'desktop/resource-release.json'),'utf8'));
@@ -22,15 +25,39 @@ await verifyProjectAssets(root, assetLock, 'runtime');
 files.push(...assetLock.files.filter(entry => entry.group === 'runtime' && !exclude.test(entry.path)).map(entry => entry.path));
 for (const name of ['main.mjs', 'policy.mjs', 'resources.mjs', 'local-resources.mjs', 'release-resources.mjs', 'release-pack-cache.mjs', 'screenshot-access.mjs', 'updates.mjs', 'update-release.mjs', 'preload.cjs', 'resources.lock.json', 'resource-release.json']) files.push('desktop/' + name);
 for (const name of ['map-cache-plan.mjs', 'market-prices.mjs']) files.push('scripts/lib/' + name);
-for (const name of ['desktop-downloads.html', 'desktop-downloads.js', 'desktop-downloads.css', 'desktop-shell.js', 'desktop-shell.css', 'desktop-updates.js', 'atlas-screenshot-directory.js', 'filing-footer.js', 'images/police-filing.png']) if (!files.includes('site/' + name)) files.push('site/' + name);
+for (const name of ['desktop-shell.js', 'desktop-shell.css', 'desktop-updates.js', 'atlas-screenshot-directory.js', 'filing-footer.js', 'images/police-filing.png']) if (!files.includes('site/' + name)) files.push('site/' + name);
 files.push('THIRD_PARTY_NOTICES.txt', 'data/spt/5.0.0-1ee2b75/LICENSE.txt', 'data/tasks/20261013-901f569/raw/spt/LICENSE');
 files.push('LICENSE', 'NOTICE', 'desktop/runtime-NOTICES.txt');
-files.push('site/task-asset-url.js');
+files.push('site/task-asset-url.js', 'site/task-access-data.js', 'site/atlas-map-entry.js', 'site/atlas-resource-request.js', 'site/atlas-map-diagnostics.js', 'site/atlas-measurement.js');
+const floors=JSON.parse(await fs.readFile(path.join(root,'site/images/factory-floors/tiles.json'),'utf8'));
+files.push('site/atlas-model-editor.js','site/atlas-model-cuts.js','site/atlas-volume-handles.js','site/atlas-volume-bake.js','site/atlas-volume-worker.js','site/atlas-model-versions.js','desktop/model-versions.mjs');
+for(const [floor,levels] of Object.entries(floors.tiles))
+  for(const [density,cells] of Object.entries(levels))
+    for(const cell of cells)files.push(`site/images/factory-floors/tiles/${floor}/${density}/${cell}.webp`);
+files.push('site/floor-context.js','site/factory-floor-map.js','site/factory-floor-tiles.js','site/factory-floor-shader.js','site/images/factory-floors/tiles.json',
+  ...['registration.json','support.png','ceiling.png','basement.webp','first.webp','second.webp','third.webp'].map(name=>'site/images/factory-floors/'+name));
 const inventory = [];
+const floorAssets = await desktopFloorAssets(root);
+const compactLayouts = new Map();
+if (compactFloors) {
+  for (const file of floorAssets.filter(file => file.endsWith('/tiles.json'))) {
+    const layout = JSON.parse(await fs.readFile(path.join(root, file), 'utf8'));
+    if (layout.levels.length < 2) continue;
+    const {density} = layout.levels.pop();
+    for (const tiles of Object.values(layout.tiles)) delete tiles[density];
+    compactLayouts.set(file.slice(0, -'tiles.json'.length), {layout, density});
+  }
+}
+files.push(...floorAssets.filter(file => {
+  if (!compactFloors || !file.startsWith(floorRoot)) return true;
+  const [map, directory, , density] = file.slice(floorRoot.length).split('/');
+  return directory !== 'tiles' || Number(density) !== compactLayouts.get(floorRoot + map + '/')?.density;
+}));
 for (const relative of [...new Set(files)].sort()) {
   const source = path.join(root, relative), target = path.join(stage, relative), stat = await fs.lstat(source);
   if (!stat.isFile() || stat.isSymbolicLink()) throw Error(`Not a regular file: ${relative}`);
-  const data = await fs.readFile(source);
+  const compact = relative.endsWith('/tiles.json') && compactLayouts.get(relative.slice(0, -'tiles.json'.length));
+  const data = compact ? Buffer.from(JSON.stringify(compact.layout)) : await fs.readFile(source);
   await fs.mkdir(path.dirname(target), {recursive: true}); await fs.writeFile(target, data);
   inventory.push({path: relative, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex')});
 }

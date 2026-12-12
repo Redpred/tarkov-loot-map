@@ -30,6 +30,7 @@ export class SceneCollision {
       for(let z=Math.floor(Math.min(-origin.z,-end.z)/s);z<=Math.floor(Math.max(-origin.z,-end.z)/s);z++)include(this.cells.get(x+','+z)||[]);
     this.raycaster.set(origin,direction);this.raycaster.far=distance;let nearest=null;
     for(const [group,ids] of candidates)for(const i of ids){
+      if(group.culled?.[i])continue;
       const b=group.boxes.subarray(i*6,i*6+6);
       this.box.min.set(b[0],b[1],-b[5]);this.box.max.set(b[3],b[4],-b[2]);
       if(!this.box.containsPoint(origin)&&(!this.raycaster.ray.intersectBox(this.box,this.point)||this.point.distanceTo(origin)>this.raycaster.far+.001))continue;

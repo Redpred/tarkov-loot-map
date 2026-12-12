@@ -1,7 +1,9 @@
 import {FAMILIES,CONTAINERS,looseMarkerFamily} from './factory-marker-rules.js';
 import {createTaskPointIndex,taskPointKeys,taskObjectiveKey,selectTaskObjectives} from './atlas-task-point-index.js';
 import {createTaskPointTree} from './atlas-task-point-tree.js';
+import {FIGURINE_GROUPS,FIGURINE_GROUP_BY_TEMPLATE} from './atlas-figurines.js';
 const LOOSE_FAMILIES=FAMILIES,looseFamily=looseMarkerFamily;
+const figurineKey=group=>'loose:figurine-'+group.id;
 // Grid sizes from the local SPT container templates distinguish otherwise
 // identically named weapon boxes without exposing opaque template suffixes.
 const CONTAINER_SIZES={'5909d7cf86f77470ee57d75a':'4×4','5909d76c86f77471e53d2adf':'6×3','5909d5ef86f77467974efbd8':'5×2','5909d89086f77472591234a0':'5×5'};
@@ -17,20 +19,32 @@ export const POI_TYPES={
   mine:['地雷 / 定向雷','map-hazard'],sniper_zone:['边界狙击危险区','map-hazard'],
 };
 
-export function pointTypeKeys(point,data){
+export function pointTypeKeys(point,data,mapId=data.map){
   if(point.kind==='poi')return point.quest?taskPointKeys(point):point.poiTypes.map(k=>'poi:'+k);
   if(point.kind==='container')return ['container:'+point.containerTpl];
-  const families=[...new Set((point.candidates||[]).filter(c=>c.weight==null||c.weight>0).map(c=>looseFamily(c.tpl,data)))];
-  if(!families.length)return ['loose:other'];
+  const keys=new Set();
+  for(const {tpl,weight} of point.candidates||[]){
+    if(weight!=null&&!(weight>0))continue;
+    const figurine=FIGURINE_GROUP_BY_TEMPLATE.get(tpl);
+    if(figurine&&(!figurine.mapId||figurine.mapId===mapId))keys.add(figurineKey(figurine));
+    else {
+      const family=looseFamily(tpl,data);
+      keys.add('loose:'+(family==='figurine'?'other':family));
+    }
+  }
   // Mixed is a marker appearance, not an item family. A point belongs to
   // every category present in its full eligible root pool.
-  return families.map(f=>'loose:'+f);
+  return keys.size?[...keys]:['loose:other'];
 }
 
-export function buildPointTypes(data){
-  const types=new Map(),members=new Map(),taskIndex=createTaskPointIndex(data);
+export function buildPointTypes(data,mapId=data.map){
+  const hasLooseLoot=data.points.some(point=>point.kind==='loose');
+  const figurines=FIGURINE_GROUPS.filter(group=>hasLooseLoot&&(!group.mapId||group.mapId===mapId)).map(figure=>({
+    key:figurineKey(figure),group:'loose',label:figure.label,count:0,figurine:true,
+  }));
+  const types=new Map(figurines.map(row=>[row.key,row])),members=new Map(),taskIndex=createTaskPointIndex(data);
   for(const p of data.points){
-    const keys=pointTypeKeys(p,data);members.set(p.id,keys);
+    const keys=pointTypeKeys(p,data,mapId);members.set(p.id,keys);
     for(const key of keys){
       if(!types.has(key)){
         const [group,id]=key.split(':');
@@ -48,18 +62,16 @@ export function buildPointTypes(data){
   }
   const labels=new Map();for(const t of types.values())if(t.group==='container')labels.set(t.label,(labels.get(t.label)||0)+1);
   for(const t of types.values())if(t.group==='container'&&labels.get(t.label)>1)t.label+=` · ${t.key.slice(-4)}`;
-  return {types:[...types.values()],members,taskIndex};
+  return {types:[...types.values()],members,taskIndex,figurines};
 }
 
 export const matchesPointTypes=(keys,selected)=>keys.some(key=>selected.has(key));
 
-export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,selection}={}){
-  const {types,members,taskIndex}=buildPointTypes(data),selected=selection?.keys||new Set();
+export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,selection,mapId=data.map}={}){
+  const {types,members,taskIndex,figurines}=buildPointTypes(data,mapId),selected=selection?.keys||new Set();
   const notify=()=>{selection?.changed();onChange();};
   const checks=new Map(),parents=new Map();let taskTree,taskContent,taskToggle;
-  for(const [group,label] of [['container','可搜刮容器'],['loose','散落物资'],['quest','任务点位'],['poi','特殊点位']]){
-    const rows=types.filter(t=>t.group===group).sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
-    if(!rows.length)continue;
+  function groupSection(group,label,rows){
     const section=document.createElement('div');section.className='type-group';
     const heading=document.createElement('div');heading.className='type-group-heading';
     const parent=document.createElement('input');parent.type='checkbox';parent.dataset.typeGroup=group;parent.setAttribute('aria-label',label+'全选');
@@ -68,10 +80,11 @@ export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,sele
     toggle.setAttribute('aria-controls',content.id);toggle.setAttribute('aria-expanded','false');
     heading.append(parent,toggle);section.append(heading,content);parents.set(group,{parent,rows});
     if(foldout)foldout(toggle,content,group);else toggle.onclick=()=>{content.hidden=!content.hidden;toggle.setAttribute('aria-expanded',String(!content.hidden));};
-    if(group==='quest'){
-      taskContent=content;taskToggle=toggle;
-      taskTree=createTaskPointTree({host:content,index:taskIndex,selected,onChange:()=>{sync();notify();}});
-    }else for(const row of rows){
+    parent.onchange=()=>{for(const row of rows)parent.checked?selected.add(row.key):selected.delete(row.key);sync();notify();};
+    return {section,content,toggle};
+  }
+  function addOptions(content,rows){
+    for(const row of rows){
       const label=document.createElement('label');label.className='check type-option';label.title=`全图 ${row.count} 个点位；多类别点位可能重复计数`;
       const input=document.createElement('input');input.type='checkbox';input.dataset.pointType=row.key;input.checked=selected.has(row.key);
       const name=document.createElement('b');name.textContent=row.label;
@@ -79,7 +92,23 @@ export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,sele
       label.append(input,name,count);content.append(label);checks.set(row.key,input);
       input.onchange=()=>{input.checked?selected.add(row.key):selected.delete(row.key);sync();notify();};
     }
-    parent.onchange=()=>{for(const row of rows)parent.checked?selected.add(row.key):selected.delete(row.key);sync();notify();};
+  }
+  for(const [group,label] of [['container','可搜刮容器'],['loose','散落物资'],['quest','任务点位'],['poi','特殊点位']]){
+    const rows=types.filter(t=>t.group===group).sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
+    if(!rows.length)continue;
+    const {section,content,toggle}=groupSection(group,label,rows);
+    if(group==='quest'){
+      taskContent=content;taskToggle=toggle;
+      taskTree=createTaskPointTree({host:content,index:taskIndex,selected,onChange:()=>{sync();notify();}});
+    }else{
+      if(group==='loose'){
+        const toys=groupSection('figurine','玩偶',figurines);
+        toys.section.classList.add('figurine-group');
+        addOptions(toys.content,figurines);
+        content.append(toys.section);
+      }
+      addOptions(content,rows.filter(row=>!row.figurine));
+    }
     (['quest','poi'].includes(group)?auxHost:host).append(section);
   }
   function sync(){for(const [key,input] of checks)input.checked=selected.has(key);for(const {parent,rows} of parents.values()){const n=rows.filter(t=>selected.has(t.key)).length;parent.checked=n===rows.length;parent.indeterminate=n>0&&n<rows.length;}taskTree?.sync();}
@@ -94,7 +123,9 @@ export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,sele
     search:query=>taskIndex.search(query),
     renderSearch(host,entries){return createTaskPointTree({host,index:taskIndex,selected,entries,search:true,onChange:()=>{sync();notify();}});},
     setType(key,value){value?selected.add(key):selected.delete(key);sync();notify();},
-    quick(category){selected.clear();const wanted=new Set(Object.entries(data.items).filter(([,i])=>i.category===category).map(([tpl])=>'loose:'+looseFamily(tpl,data)));for(const t of types)if(wanted.has(t.key))selected.add(t.key);sync();},
+    quick(category){selected.clear();const wanted=new Set(Object.entries(data.items).filter(([,i])=>i.category===category)
+      .flatMap(([tpl])=>pointTypeKeys({kind:'loose',candidates:[{tpl}]},data,mapId)));
+      for(const t of types)if(wanted.has(t.key))selected.add(t.key);sync();},
     all
   };
 }

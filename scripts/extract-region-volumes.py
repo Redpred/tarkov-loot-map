@@ -32,26 +32,48 @@ def main():
     parser.add_argument('--snapshot', default='work/eft-client-snapshots/20261013-task-repair')
     parser.add_argument('--out', default='work/region-volumes-20261019/extracted')
     parser.add_argument('--maps', default='')
+    parser.add_argument('--site', default='site')
+    parser.add_argument('--client-version')
     parser.add_argument('--plan-only', action='store_true')
     args = parser.parse_args()
     snapshot = (ROOT / args.snapshot).resolve()
-    if not snapshot.is_relative_to(ROOT / 'work/eft-client-snapshots'):
+    if not snapshot.is_relative_to(ROOT / 'work'):
         raise ValueError('Only a versioned project snapshot is permitted')
     data = snapshot / 'EscapeFromTarkov_Data'
-    version = read(snapshot / 'ConsistencyInfo')['Version']
-    if version != '1.2.0.0.47965':
-        raise ValueError(f'Unexpected copied client version: {version}')
-    scenes = read(snapshot / 'scenes.json')
+    site = (ROOT / args.site).resolve()
+    if not site.is_relative_to(ROOT):
+        raise ValueError('The site must be inside the project')
+    if args.client_version:
+        version = args.client_version
+        snapshot_index = snapshot / 'client-snapshot.json'
+        expected = {f['path']: f['sha256'] for f in read(snapshot_index)['files']}
+        managers = data / 'globalgamemanagers'
+        if digest(managers) != expected.get('EscapeFromTarkov_Data/globalgamemanagers'):
+            raise ValueError('Invalid copied BuildSettings source')
+        settings = next(obj.read_typetree() for obj in UnityPy.load(str(managers)).objects if obj.type.name == 'BuildSettings')
+        scenes = settings.get('scenes') or settings['m_Scenes']
+        version_files = {snapshot_index, managers, snapshot / 'EscapeFromTarkov.exe'}
+    else:
+        version = read(snapshot / 'ConsistencyInfo')['Version']
+        if version != '1.2.0.0.47965':
+            raise ValueError(f'Unexpected copied client version: {version}')
+        scenes = read(snapshot / 'scenes.json')
+        expected = None
+        version_files = {snapshot / 'ConsistencyInfo', snapshot / 'scenes.json'}
+    build = int(version.split('.')[-1])
     output = (ROOT / args.out).resolve()
     if not output.is_relative_to(ROOT / 'work'):
         raise ValueError('Write extraction evidence only inside work/')
     output.mkdir(parents=True, exist_ok=True)
     plan = {}
-    for file in sorted((ROOT / 'site/data/tasks/maps').glob('*.json')):
+    for file in sorted((site / 'data/tasks/maps').glob('*.json')):
         mid = file.stem
         if args.maps and mid not in args.maps.split(','):
             continue
-        rows = read(file)['points'] + read(ROOT / f'site/data/{mid}-pois.json')['points']
+        task, poi = read(file), read(site / f'data/{mid}-pois.json')
+        if any(value['sources']['spt']['eftBuild'] != build for value in (task, poi)):
+            raise ValueError(f'{mid}: point data and copied client build differ')
+        rows = task['points'] + poi['points']
         # Spawn sphere references are also inventoried in these scenes, but are
         # not assumed to be playable region bounds (often a default 50 m sphere).
         # Only actual zone-bearing POIs determine the requested scene set.
@@ -79,7 +101,7 @@ def main():
     decoder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(decoder)
 
-    scripts, used_files = {}, {snapshot / 'ConsistencyInfo', snapshot / 'scenes.json', decoder_path}
+    scripts, used_files = {}, version_files | {decoder_path}
 
     def script_index(name):
         name = Path(name.replace('\\', '/')).name
@@ -253,9 +275,16 @@ def main():
         file.write_text(json.dumps(rows, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
         by_level[str(lv)] = {'path': file.relative_to(ROOT).as_posix(), 'sha256': digest(file), 'records': len(rows)}
         gc.collect()
-    manifest = {'version': 1, 'eftVersion': version, 'eftBuild': 47965, 'coordinateSystem': 'Unity XYZ; no view reflection',
+    fingerprints = [{'path': p.relative_to(ROOT).as_posix(), 'bytes': p.stat().st_size, 'sha256': digest(p)} for p in sorted(used_files)]
+    if expected is not None:
+        for entry in fingerprints:
+            file = ROOT / entry['path']
+            if file.is_relative_to(snapshot) and file != snapshot_index:
+                if entry['sha256'] != expected.get(file.relative_to(snapshot).as_posix()):
+                    raise ValueError(f'Copied scene checksum mismatch: {file.name}')
+    manifest = {'version': 1, 'eftVersion': version, 'eftBuild': build, 'coordinateSystem': 'Unity XYZ; no view reflection',
         'snapshot': snapshot.relative_to(ROOT).as_posix(), 'maps': plan, 'levels': by_level,
-        'sourceFiles': [{'path': p.relative_to(ROOT).as_posix(), 'bytes': p.stat().st_size, 'sha256': digest(p)} for p in sorted(used_files)],
+        'sourceFiles': fingerprints,
         'extractorSha256': digest(Path(__file__))}
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     print(f'Complete: {len(by_level)} copied scenes; {len(used_files)} source fingerprints', flush=True)

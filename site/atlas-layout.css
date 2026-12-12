@@ -26,6 +26,9 @@ body>header{position:fixed;z-index:8;top:10px;left:12px;right:12px;height:54px;p
 .type-group-heading input{accent-color:var(--green);margin:0;flex-shrink:0}.type-group-toggle{flex:1;display:flex;justify-content:space-between;align-items:center;color:inherit;font-weight:600;text-align:left;background:transparent;border:0;padding:7px 3px;font-size:11px}.type-group-toggle::after{content:"▸";color:#a4c9a3}.type-group-toggle[aria-expanded=true]::after{content:"▾"}.type-group-options[hidden]{display:none}
 .filters .type-option{margin:0;padding:5px 0 5px 12px;gap:7px;cursor:pointer}
 .type-option b{font-size:11px;font-weight:400}.type-option input{flex-shrink:0}
+.filters .figurine-group{margin-left:8px}
+.filters .figurine-group>.type-group-heading{position:static}
+.filters .figurine-group>.type-group-options{padding-left:10px}
 .filters .hint{font-size:10px;line-height:1.65;margin:7px 0}
 .results-section .results-title{margin:0 0 8px;padding:0;font-size:10px;justify-content:flex-end;border:0}
 .results-section .result-list{height:clamp(240px,calc(100dvh - 450px),620px);min-height:240px;max-height:620px;flex:none;overflow:auto;border-top:1px solid #30424e;scrollbar-width:thin}

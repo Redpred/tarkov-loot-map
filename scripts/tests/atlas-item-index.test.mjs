@@ -104,6 +104,23 @@ test('Chinese, English and template searches support all tokens, trim and exact/
   assert.deepEqual(index.search(null), {items: [], total: 0});
 });
 
+test('手办 matches loose and container figurine candidates in both live and restored indexes', () => {
+  const tagilla = '66572cbdad599021091c611a';
+  const btr = '68f2608301fb9de974058be6';
+  const data = {
+    points: [loose('new-figurine', [{tpl: tagilla, weight: 1}]), container('duffle'), loose('horse', [{tpl: 'horse'}])],
+    pools: {pool: {items: [{tpl: btr, weight: 2}]}},
+    items: {[tagilla]: {zh: 'Tagilla 玩偶'}, [btr]: {zh: 'BTR 模型'}, horse: {zh: '马雕像'}},
+  };
+  const index = createItemIndex(data);
+  for (const current of [index, createItemIndex(data, index.serialize())]) {
+    const ids = current.search('手办').items.map(item => item.tpl);
+    assert.deepEqual(new Set(ids), new Set([tagilla, btr]));
+    assert.deepEqual(data.points.filter(point => current.matches(point, ids)).map(point => point.id), ['new-figurine', 'duffle']);
+    assert.deepEqual(current.search('BOSS玩偶').items.map(item => item.tpl), [tagilla]);
+  }
+});
+
 test('shared container pool is read once, counts distinct points and is not rescanned while filtering', () => {
   let reads = 0;
   const pool = {get items() { reads++; return [{tpl: 'pooled', weight: 1}]; }};

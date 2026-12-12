@@ -12,8 +12,8 @@ if (downloadLink && /^https?:$/.test(location.protocol) && typeof HTMLDialogElem
       <button type="button" aria-label="关闭下载窗口" autofocus>×</button>
     </div>
     <div class="client-download-options">
-      <a data-quark target="_blank" rel="noopener noreferrer">夸克网盘下载</a>
-      <a href="https://github.com/Redpred/tarkov-loot-map/releases/tag/desktop-v1.4.0-alpha.20" target="_blank" rel="noopener noreferrer">GitHub Release 下载</a>
+      <a data-quark target="_blank" rel="noopener noreferrer">打开夸克网盘文件夹</a>
+      <a href="https://github.com/Redpred/tarkov-loot-map/releases/tag/desktop-v1.4.0-alpha.22" target="_blank" rel="noopener noreferrer">GitHub Release 下载</a>
     </div>`;
   dialog.querySelector('[data-quark]').href = downloadLink.href;
 

@@ -6,6 +6,7 @@ No TRS decomposition, guessed registration or mesh simplification.
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 import numpy as np
@@ -38,7 +39,19 @@ def main():
 
     scene_path = dataset / 'scene.json'
     scene = json.loads(scene_path.read_text(encoding='utf-8'))
-    culls = Culls()
+
+    class FactoryCulls(Culls):
+        def keep_instance(self, row):
+            # The day and night light scenes own the same parked forklifts.
+            # Pass the day copy through the normal renderer visibility checks.
+            if (row.get('root') == 'SBG_Factory_Rework_Day_Light'
+                    and row.get('aih') is not False
+                    and re.fullmatch(r'Loader_(?:01(?:_Forks|_door_[LR]|_hood_[LR])?|small_01)_LOD0',
+                                     (row.get('mesh') or '').split('__', 1)[0])):
+                return super().keep_instance({**row, 'root': ''})
+            return super().keep_instance(row)
+
+    culls = FactoryCulls() if args.name == 'factory' else Culls()
     texture_test = _TexTest(str(dataset))
     kept, report = culls.filter(scene['instances'])
     for row in kept:

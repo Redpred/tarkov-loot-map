@@ -9,11 +9,14 @@ import {rebindTaskVolumes} from './lib/task-volume-binding.mjs';
 
 const root=path.resolve(import.meta.dirname,'..');
 const catalogOnly=process.argv.includes('--catalog-only');
-const packagePath='data/tasks/20261013-901f569',pkg=path.join(root,packagePath),db=path.join(pkg,'raw/spt/database');
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const manifest=read(path.join(pkg,'manifest.json')),pointer=read(path.join(root,'data/task-source.json'));
-if(pointer.packagePath!==packagePath||hash(path.join(pkg,'manifest.json'))!==pointer.manifestSha256)throw Error('Pinned task manifest mismatch');
+const pointer=read(path.join(root,'data/task-source.json')),packagePath=pointer.packagePath;
+if(!/^data\/tasks\/[\w-]+$/.test(packagePath)||pointer.manifestPath!==`${packagePath}/manifest.json`)throw Error('Invalid task package path');
+const pkg=path.join(root,packagePath),db=path.join(pkg,'raw/spt/database'),manifestFile=path.join(root,pointer.manifestPath);
+if(hash(manifestFile)!==pointer.manifestSha256)throw Error('Pinned task manifest mismatch');
+const manifest=read(manifestFile);
+if(manifest.spt.commit!==pointer.sptCommit||manifest.eft.build!==pointer.eftBuild)throw Error('Task source version mismatch');
 // Verify the immutable prepared package before deriving published data.
 for(const entry of manifest.files){const file=path.join(pkg,entry.path);if(hash(file)!==entry.sha256)throw Error(`Task source hash mismatch: ${entry.path}`);}
 const source={packagePath,manifestSha256:pointer.manifestSha256,sptCommit:manifest.spt.commit,version:manifest.spt.version,eftBuild:manifest.eft.build,localization:'SPT game ch dictionary; quest-local text precedes global text',grouping:'tierAccessory 0 = core, 1..4 = loyalty groups; absent fields flagged, not inferred',coordinateSystem:'Unity XYZ; existing renderer flips Z once'};
@@ -25,18 +28,27 @@ const mapIndex=createTaskMapIndex(maps,locationBases),traderBases={};
 for(const name of fs.readdirSync(path.join(db,'traders'))){const file=path.join(db,'traders',name,'base.json');if(fs.existsSync(file))traderBases[name]=read(file);}
 const visibleQuests=createMapTaskQuests(quests,locales);
 const questLoot=read(path.join(pkg,'derived/spt-quest-loot.json')),mapLayers={},mapAudit=[];
-const repairPath='data/tasks/20261013-901f569-point-repairs',repairManifest=read(path.join(root,repairPath,'manifest.json'));
-for(const file of repairManifest.files)if(hash(path.join(root,repairPath,file.path))!==file.sha256)throw Error(`Task repair hash mismatch: ${file.path}`);
-for(const file of repairManifest.sourceFiles)if(hash(path.join(root,file.path))!==file.sha256)throw Error(`Task repair input mismatch: ${file.path}`);
-const repairs=read(path.join(root,repairPath,'positions.json'));
-if(repairs.source.sptCommit!==source.sptCommit||repairs.source.eftBuild!==source.eftBuild)throw Error('Task repair version mismatch');
-if(hash(path.join(root,repairs.source.clientSnapshotManifest))!==repairs.source.clientSnapshotManifestSha256)throw Error('Copied client manifest mismatch');
-source.positionSupplement={path:repairPath,manifestSha256:hash(path.join(root,repairPath,'manifest.json'))};
+let repairs={storyLoot:[],maps:{}};
+if(packagePath==='data/tasks/20261013-901f569'){
+  const repairPath=`${packagePath}-point-repairs`,repairManifest=read(path.join(root,repairPath,'manifest.json'));
+  for(const file of repairManifest.files)if(hash(path.join(root,repairPath,file.path))!==file.sha256)throw Error(`Task repair hash mismatch: ${file.path}`);
+  for(const file of repairManifest.sourceFiles)if(hash(path.join(root,file.path))!==file.sha256)throw Error(`Task repair input mismatch: ${file.path}`);
+  repairs=read(path.join(root,repairPath,'positions.json'));
+  if(repairs.source.sptCommit!==source.sptCommit||repairs.source.eftBuild!==source.eftBuild)throw Error('Task repair version mismatch');
+  if(hash(path.join(root,repairs.source.clientSnapshotManifest))!==repairs.source.clientSnapshotManifestSha256)throw Error('Copied client manifest mismatch');
+  source.positionSupplement={path:repairPath,manifestSha256:hash(path.join(root,repairPath,'manifest.json'))};
+}else if(manifest.positionSupplement){
+  const file=manifest.files.find(entry=>entry.path===manifest.positionSupplement);
+  if(!file||!/^derived\/[\w-]+\.json$/.test(file.path))throw Error('Invalid task position supplement');
+  repairs=read(path.join(pkg,file.path));
+  if(repairs.source.sptCommit!==source.sptCommit||repairs.source.eftBuild!==source.eftBuild)throw Error('Task repair version mismatch');
+  source.positionSupplement={path:`${packagePath}/${file.path}`,manifestSha256:file.sha256};
+}
 for(const map of maps){
   if(catalogOnly){
     const layer=read(path.join(root,`site/data/tasks/maps/${map.id}.json`));
     const prior=layer.sources?.spt;
-    if(layer.sources?.taskPackage!==packagePath||prior?.sptCommit!==source.sptCommit||prior?.manifestSha256!==source.manifestSha256||prior?.eftBuild!==source.eftBuild||prior?.positionSupplement?.manifestSha256!==source.positionSupplement.manifestSha256)throw Error(`Existing task map source mismatch: ${map.id}`);
+    if(layer.sources?.taskPackage!==packagePath||prior?.sptCommit!==source.sptCommit||prior?.manifestSha256!==source.manifestSha256||prior?.eftBuild!==source.eftBuild||prior?.positionSupplement?.manifestSha256!==source.positionSupplement?.manifestSha256)throw Error(`Existing task map source mismatch: ${map.id}`);
     mapLayers[map.id]=layer;mapAudit.push({id:map.id,...layer.stats});continue;
   }
   const pointRecords=questLoot.records.filter(record=>mapIndex.get(record.location.toLowerCase())===map.id);
@@ -60,8 +72,22 @@ for(const file of ['site/data/icons/items/manifest.json','site/data/icons/items/
 const taskAssetsPath=path.join(root,'site/data/tasks/assets/manifest.json');
 if(fs.existsSync(taskAssetsPath))for(const [id,entry] of Object.entries(read(taskAssetsPath).items||{}))if(entry.file&&fs.existsSync(path.join(root,'site',entry.file)))icons[id]=entry.file;
 const built=buildTaskCatalog({quests,templates,locales,maps,locationBases,traderBases,icons,mapLayers,questVariables:read(path.join(db,'templates/questVariables.json')),questChains:read(path.join(db,'templates/questChains.json')),dialogue:read(path.join(db,'templates/dialogue.json')),production:read(path.join(db,'hideout/production.json')),source});
-const supplemented=applySeasonSupplement(built.catalog,mapLayers,loadSeasonSupplement(root));
+const season=source.eftBuild===47965?loadSeasonSupplement(root):null;
+const supplemented=applySeasonSupplement(built.catalog,mapLayers,season);
 const catalog=supplemented.catalog,audit=built.audit;
+if(manifest.presentation){
+  const file=manifest.files.find(entry=>entry.path===manifest.presentation);
+  if(!file||!/^derived\/[\w-]+\.json$/.test(file.path))throw Error('Invalid task presentation source');
+  const presentation=read(path.join(pkg,file.path));
+  if(presentation.sptCommit!==source.sptCommit)throw Error('Task presentation version mismatch');
+  for(const task of catalog.tasks){
+    const metadata=presentation.tasks[task.id];
+    if(metadata){
+      const {seasonFlowId,seasonStage,flowLabel}=metadata;
+      Object.assign(task,{seasonFlowId,seasonStage,flowLabel});
+    }
+  }
+}
 if(catalogOnly)for(const map of maps)if(JSON.stringify(mapLayers[map.id])!==JSON.stringify(supplemented.mapLayers[map.id]))throw Error('Season map supplement needs updating first: npm run tasks:season');
 Object.assign(mapLayers,supplemented.mapLayers);
 Object.assign(audit.counts,{tasks:catalog.tasks.length,objectives:catalog.tasks.reduce((n,t)=>n+t.objectives.length,0),items:Object.keys(catalog.items).length,
@@ -72,7 +98,7 @@ if(!catalogOnly)for(const [id,layer] of Object.entries(mapLayers)){
   const baseFile=path.join(root,`site/data/tasks/maps/${id}.json`),volumeFile=path.join(root,`site/data/tasks/volumes/${id}.json`);
   if(fs.existsSync(baseFile)&&fs.existsSync(volumeFile))volumeUpdates.push([volumeFile,rebindTaskVolumes(read(volumeFile),read(baseFile),layer)]);
 }
-const output=path.join(root,'site/data/tasks'),auditDir=path.join(root,'work/task-system-20261013');
+const output=path.join(root,'site/data/tasks'),auditDir=path.join(root,'work',`task-system-${path.basename(packagePath)}`);
 fs.mkdirSync(path.join(output,'maps'),{recursive:true});fs.mkdirSync(auditDir,{recursive:true});
 fs.writeFileSync(path.join(output,'catalog.json'),JSON.stringify(catalog));
 if(!catalogOnly)for(const [id,layer] of Object.entries(mapLayers))fs.writeFileSync(path.join(output,`maps/${id}.json`),JSON.stringify(layer));

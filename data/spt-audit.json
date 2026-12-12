@@ -1,49 +1,57 @@
 {
   "source": "5.0.0-dev",
-  "commit": "1ee2b758d2584958f103316ba3f3155f8fbe103e",
-  "eftVersion": "1.2.0.0.47965",
-  "files": 127,
-  "items": 6001,
-  "quests": 786,
+  "commit": "c8853294ab9e10d014e13cdadb0e8d7373ec990c",
+  "eftVersion": "1.3.5.1.48982",
+  "files": 141,
+  "items": 6060,
+  "quests": 835,
   "maps": {
     "bigmap": {
-      "loose": 1497,
-      "forced": 81
+      "loose": 1590,
+      "forced": 90
     },
     "factory4_day": {
-      "loose": 508,
+      "loose": 546,
       "forced": 22
     },
     "factory4_night": {
-      "loose": 521,
+      "loose": 554,
       "forced": 22
     },
+    "factory_event": {
+      "loose": 474,
+      "forced": 0
+    },
     "icebreaker": {
-      "loose": 370,
-      "forced": 86
+      "loose": 608,
+      "forced": 16
     },
     "interchange": {
-      "loose": 3872,
+      "loose": 3968,
       "forced": 48
     },
     "laboratory": {
-      "loose": 1401,
+      "loose": 1419,
       "forced": 55
     },
     "laboratory_dark": {
-      "loose": 1412,
+      "loose": 1421,
       "forced": 59
+    },
+    "laboratory_event": {
+      "loose": 1678,
+      "forced": 6
     },
     "labyrinth": {
       "loose": 403,
       "forced": 19
     },
     "lighthouse": {
-      "loose": 3966,
-      "forced": 46
+      "loose": 4026,
+      "forced": 48
     },
     "rezervbase": {
-      "loose": 3628,
+      "loose": 3738,
       "forced": 52
     },
     "sandbox": {
@@ -51,27 +59,27 @@
       "forced": 18
     },
     "sandbox_high": {
-      "loose": 1356,
-      "forced": 23
+      "loose": 1412,
+      "forced": 24
     },
     "sandbox_start": {
       "loose": 6,
       "forced": 94
     },
     "shoreline": {
-      "loose": 2471,
+      "loose": 2571,
       "forced": 84
     },
     "tarkovstreets": {
-      "loose": 8049,
-      "forced": 112
+      "loose": 8202,
+      "forced": 110
     },
     "terminal": {
       "loose": 63,
       "forced": 385
     },
     "woods": {
-      "loose": 1556,
+      "loose": 1617,
       "forced": 50
     }
   }

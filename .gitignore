@@ -53,6 +53,8 @@ id_ed25519*
 !/site/data/**/*LICENSE*
 !/site/data/**/README.md
 /site/previews/
+/site/images/factory-floors/
+/site/images/map-floors/
 
 # AI instructions, local conversations and maintenance journals stay on disk.
 /.local/

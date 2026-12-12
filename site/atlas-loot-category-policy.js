@@ -1,7 +1,7 @@
 // Player-facing loot categories. Handbook IDs, not translated item names,
 // determine ordinary items; template inheritance covers quest/internal items.
 export const LOOT_CATEGORIES={
-  battery:['能源物品','battery'],fuel:['易燃物品','fuel'],materials:['建筑材料','materials'],
+  figurine:['玩偶','figurine'],battery:['能源物品','battery'],fuel:['易燃物品','fuel'],materials:['建筑材料','materials'],
   electronics:['电子产品','electronics'],household:['日常用品','household'],
   medical:['医疗物资','medical'],stim:['注射器','stim'],key:['钥匙','key'],keycard:['钥匙卡','keycard'],
   tools:['工具','tools'],valuable:['贵重物品','valuable'],weapon:['武器及配件','weapon'],
@@ -33,6 +33,7 @@ export function templateLootFamily(tpl,templates){
   let item=templates[tpl];const seen=new Set();
   while(item&&!seen.has(item._id)){
     seen.add(item._id);
+    if(item._parent==='6a9ff38924680d57d406b619')return 'figurine';
     if(Object.hasOwn(templateFamilies,item._name))return templateFamilies[item._name];
     item=templates[item._parent];
   }
@@ -40,6 +41,7 @@ export function templateLootFamily(tpl,templates){
 }
 
 const handbookFamilies={
+  '6ae9c0fe2d7d71f04b07a6b8':'figurine',
   '5b47574386f77428ca22b2ed':'battery','5b47574386f77428ca22b2f2':'fuel',
   '5b47574386f77428ca22b2ee':'materials','5b47574386f77428ca22b2ef':'electronics',
   '5b47574386f77428ca22b2f0':'household','5b47574386f77428ca22b2f3':'medical',

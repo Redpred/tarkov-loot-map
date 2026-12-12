@@ -12,15 +12,32 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--snapshot',default='work/eft-client-snapshots/20261013-task-repair')
 parser.add_argument('--plan-only',action='store_true')
 parser.add_argument('--maps',default='')
+parser.add_argument('--out',default='work/task-repair-20261013/client-inspection')
+parser.add_argument('--source-package',default='data/tasks/20261013-901f569')
+parser.add_argument('--client-version',default='1.2.0.0.47965')
+parser.add_argument('--previous-evidence')
 args=parser.parse_args()
 snapshot=(root/args.snapshot).resolve()
-if not snapshot.is_relative_to(root/'work/eft-client-snapshots'):
+if not snapshot.is_relative_to(root/'work'):
     raise ValueError('Only a project client snapshot is permitted')
 data=snapshot/'EscapeFromTarkov_Data'
-consistency=json.loads((snapshot/'ConsistencyInfo').read_text(encoding='utf-8'))
-if consistency['Version']!='1.2.0.0.47965': raise ValueError('Unexpected copied client version')
-scenes=json.loads((snapshot/'scenes.json').read_text(encoding='utf-8'))
-base=root/'data/tasks/20261013-901f569/raw/eft/maps'
+if args.previous_evidence:
+    snapshot_manifest=snapshot/'client-snapshot.json'
+    copied_files={f['path']:f['sha256'] for f in json.loads(snapshot_manifest.read_bytes())['files']}
+    managers=data/'globalgamemanagers'
+    if hashlib.sha256(managers.read_bytes()).hexdigest()!=copied_files['EscapeFromTarkov_Data/globalgamemanagers']:
+        raise ValueError('Copied scene index checksum mismatch')
+    settings=next(o.read_typetree() for o in UnityPy.load(str(managers)).objects if o.type.name=='BuildSettings')
+    scenes=settings.get('scenes') or settings['m_Scenes']
+    version=args.client_version
+else:
+    snapshot_manifest=snapshot/'ConsistencyInfo'
+    version=json.loads(snapshot_manifest.read_bytes())['Version']
+    if version!=args.client_version: raise ValueError('Unexpected copied client version')
+    scenes=json.loads((snapshot/'scenes.json').read_bytes())
+package=(root/args.source_package).resolve()
+if not package.is_relative_to(root/'data/tasks'): raise ValueError('Invalid task source package')
+base=package/'raw/eft/maps'
 plan={}
 for folder in base.iterdir():
     game=json.loads((folder/'gamedata.json').read_text(encoding='utf-8'))
@@ -29,9 +46,16 @@ for folder in base.iterdir():
     selected=set(game.get('logic_levels',[])+quest['levels'])
     for lv in levels:
         if any(word in scenes[lv].lower() for word in ['design','script','quests']): selected.add(lv)
-    if folder.name=='interchange': selected.add(64)
+    if args.previous_evidence:
+        previous=(root/args.previous_evidence/f'{folder.name}.json').resolve()
+        if not previous.is_relative_to(root/'work'): raise ValueError('Invalid previous evidence path')
+        selected.update(row['level'] for row in json.loads(previous.read_bytes()) if scenes[row['level']]==row['scene'])
+    elif folder.name=='interchange': selected.add(64)
     plan[folder.name]=sorted(selected)
-(snapshot/'scene-plan.json').write_text(json.dumps(plan,indent=2),encoding='utf-8')
+output=(root/args.out).resolve()
+if not output.is_relative_to(root/'work'): raise ValueError('Invalid inspection output')
+output.mkdir(parents=True,exist_ok=True)
+(output/'scene-plan.json').write_text(json.dumps(plan,indent=2),encoding='utf-8')
 if args.plan_only:
     print(json.dumps(plan));sys.exit()
 
@@ -108,7 +132,6 @@ def scan(lv):
         result.append({'level':lv,'scene':scenes[lv],'componentId':pid,'gameObjectId':gid,'name':go.get('m_Name'),'class':cls,'active':active(tid,gid) and bool(h.get('m_Enabled',1)),'position':dict(zip('xyz',[round(float(v),2) for v in pos])),'outline':[dict(zip('xyz',p)) for p in outline],'zoneId':decoder.dec_zone_id(pl) if cls in decoder.QUEST_TRIGGER_CLASSES else None,'matches':matches,'payloadHex':pl.hex()})
     return result
 
-output=root/'work/task-repair-20261013/client-inspection';output.mkdir(parents=True,exist_ok=True)
 for map_id,levels in plan.items():
     if args.maps and map_id not in args.maps.split(','):continue
     rows=[]
@@ -116,6 +139,11 @@ for map_id,levels in plan.items():
         rows+=scan(lv)
     (output/f'{map_id}.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
     print(f'{map_id}: {len(levels)} scenes, {len(rows)} matching components',flush=True)
-files=[snapshot/'ConsistencyInfo',snapshot/'EscapeFromTarkov.exe',data/'globalgamemanagers',data/'globalgamemanagers.assets',*(data/f'level{i}' for i in sorted({v for values in plan.values() for v in values}))]
-manifest={'sourceDirectory':None,'sourceDirectoryRedacted':True,'snapshotDirectory':snapshot.relative_to(root).as_posix(),'policy':'Raw files copied before all metadata reading, hashing and analysis; only project copies inspected','version':consistency['Version'],'coordinateSystem':'Unity XYZ; no renderer transforms applied','files':[{'path':str(f.relative_to(root)).replace('\\','/'),'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()} for f in files]}
+files=[snapshot_manifest,snapshot/'EscapeFromTarkov.exe',data/'globalgamemanagers',data/'globalgamemanagers.assets',*(data/f'level{i}' for i in sorted({v for values in plan.values() for v in values}))]
+fingerprints=[{'path':f.relative_to(root).as_posix(),'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()} for f in files]
+if args.previous_evidence:
+    for file, record in zip(files, fingerprints):
+        if file!=snapshot_manifest and record['sha256']!=copied_files.get(file.relative_to(snapshot).as_posix()):
+            raise ValueError(f'Copied file checksum mismatch: {file.name}')
+manifest={'sourceDirectory':None,'sourceDirectoryRedacted':True,'snapshotDirectory':snapshot.relative_to(root).as_posix(),'policy':'Raw files copied before all metadata reading, hashing and analysis; only project copies inspected','version':version,'coordinateSystem':'Unity XYZ; no renderer transforms applied','files':fingerprints}
 (output/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')

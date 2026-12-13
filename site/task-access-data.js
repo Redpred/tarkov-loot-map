@@ -2,7 +2,7 @@
 export const taskAccessData = {
   "source": {
     "eftBuild": 48982,
-    "sptCommit": "c8853294ab9e10d014e13cdadb0e8d7373ec990c"
+    "sptCommit": "22e66134dd488ec82392252027194b689aba985f"
   },
   "tasks": {
     "657315e4a6af4ab4b50f3459": {

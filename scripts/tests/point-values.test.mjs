@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ATLAS_MAPS} from '../../site/atlas-maps.js';
-import {roundEven,adjustedStaticWeight,chance100,groupedContainerProbability,ungroupedContainerProbabilities,looseSelectionProbabilities,findSlot,fillSlot,containerContents,forcedCapPlan} from '../lib/point-value-model.mjs';
+import {roundEven,adjustedStaticWeight,chance100,distinctContainerProbabilities,groupedContainerProbability,ungroupedContainerProbabilities,looseSelectionProbabilities,findSlot,fillSlot,containerContents,forcedCapPlan} from '../lib/point-value-model.mjs';
 import {pointValuePreferences,pointTier,valueContent,valuePoint,createPointValuation,pointMatches,createPointValueSelection,createPointModelClient,verifyPointModelSource,stockPercent,shortValue} from '../../site/atlas-point-values.js';
 
 const close=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<=tolerance,`${a} ≠ ${b}`);
@@ -11,7 +11,22 @@ const item=(tpl,weight=1,width=1,height=1)=>({tpl,weight,width,height,coefficien
 const point=(id,weight=.1,locationId=id)=>({id,sourceId:id,locationId,kind:'loose',sourceWeight:weight});
 const market={mode:'regular',fetchedAt:'2026-10-16T08:00:00Z',items:{a:{trader:{priceRUB:20000},fleaMin:10000,offers:1},b:{trader:{priceRUB:1000},fleaMin:100000,offers:0}}};
 
-test('grouped containers use inclusion in replacement draws, with the source over-capacity branch',()=>{
+test('distinct container draws preserve group size and include each weighted ID once',()=>{
+  const [a,b,c]=distinctContainerProbabilities([1,2,3],2,2);
+  close(a,1/6+2/6*1/4+3/6*1/3);
+  close(b,2/6+1/6*2/5+3/6*2/3);
+  close(a+b+c,2);
+  const pool=Array.from({length:158},(_,i)=>1+i%9);
+  const p=distinctContainerProbabilities(pool,93,107);
+  close(p.reduce((x,y)=>x+y,0),100,1e-6);
+  close(p[0],p[9]);assert(p[0]<p[1]);
+  assert.deepEqual(distinctContainerProbabilities([0,.5,0],2,2),[1,1,0]);
+  assert.deepEqual(distinctContainerProbabilities([0,1],3,3),[1,1]);
+  assert.deepEqual(distinctContainerProbabilities([1,1],0,0),[0,0]);
+  assert.deepEqual(distinctContainerProbabilities([1],-1,1),[null]);
+  close(distinctContainerProbabilities([1e-9,1],1,1)[0],1e-9,1e-15);
+});
+test('legacy grouped containers use inclusion in replacement draws, with the source over-capacity branch',()=>{
   close(groupedContainerProbability(.61,[.61,.54,.62,.52,.56,.64],3,4),.4871561024425295);
   close(groupedContainerProbability(1,[1,1],2,2),.75);
   close(groupedContainerProbability(1,[1,1],3,3),1);
@@ -19,7 +34,7 @@ test('grouped containers use inclusion in replacement draws, with the source ove
   close(groupedContainerProbability(.5,[.5],0,1),.5);
   assert.equal(groupedContainerProbability(1,[1],-1,2),null);
 });
-test('ungrouped selection includes the second weighted draw stage after Bernoulli trials',()=>{
+test('legacy ungrouped selection includes the second weighted draw stage after Bernoulli trials',()=>{
   const [p]=ungroupedContainerProbabilities([.5,.5],{samples:20000});
   const q=chance100(50);close(p,q*((1-q)+q*.75),.003);
   close(ungroupedContainerProbabilities([.00001])[0],0);

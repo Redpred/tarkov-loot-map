@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {ATLAS_MAPS} from '../site/atlas-maps.js';
 import {SPT_DB,SPT_SOURCE} from './lib/spt-source.mjs';
 import {looseCandidates} from './lib/factory-data.mjs';
-import {positive,normalized,roundEven,adjustedStaticWeight,forcedCapPlan,groupedContainerProbability,ungroupedContainerProbabilities,looseSelectionProbabilities,containerContents} from './lib/point-value-model.mjs';
+import {positive,normalized,roundEven,adjustedStaticWeight,forcedCapPlan,chance100,distinctContainerProbabilities,groupedContainerProbability,ungroupedContainerProbabilities,looseSelectionProbabilities,containerContents} from './lib/point-value-model.mjs';
 
 const root=path.resolve(import.meta.dirname,'..'),read=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
 const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
@@ -18,6 +18,8 @@ if(!legacy){
   }
 }
 const config=read(path.join(configDir,'location.json')),itemConfig=read(path.join(configDir,'item.json')),season=read(path.join(configDir,'seasonalevents.json'));
+// Older snapshots sample the same pool with replacement.
+const distinctContainers=!legacy&&fs.readFileSync(path.join(configDir,'LocationLootGenerator.cs'),'utf8').includes('containerDistribution.DrawAndRemove(');
 const lootConfig=read(path.join(configDir,'loot.json'));
 if(Object.values(lootConfig.looseLoot).some(rows=>rows.length))throw new Error('Custom loose additions require a new source adapter');
 const templates=read(path.join(SPT_DB,'templates/items.json')),globals=read(path.join(configDir,'globals.json'));
@@ -86,10 +88,12 @@ for(const map of maps){
     const group=mapping.groupId||'',rows=randomGroups.get(group)||[];if(!rows.some(row=>row.sourceId===p.sourceId))rows.push(p);randomGroups.set(group,rows);
   }
   for(const [id,points] of randomGroups){
-    const weights=points.map(p=>p.sourceWeight);if(!id){const probabilities=ungroupedContainerProbabilities(weights);points.forEach((p,i)=>containerP.set(p.id,probabilities[i]));continue;}
+    const weights=points.map(p=>p.sourceWeight);if(!id){const probabilities=distinctContainers?weights.map(w=>chance100(w*100)):ungroupedContainerProbabilities(weights);points.forEach((p,i)=>containerP.set(p.id,probabilities[i]));continue;}
     const group=data.containerGroups?.[id];if(!group){points.forEach(p=>containerP.set(p.id,0));continue;}
     const min=roundEven(group.minContainers*settings.containerGroupMinSizeMultiplier),max=roundEven(group.maxContainers*settings.containerGroupMaxSizeMultiplier);
-    points.forEach(p=>containerP.set(p.id,groupedContainerProbability(p.sourceWeight,weights,min,max)));
+    const probabilities=distinctContainers?distinctContainerProbabilities(weights,min,max)
+      :weights.map(w=>groupedContainerProbability(w,weights,min,max));
+    points.forEach((p,i)=>containerP.set(p.id,probabilities[i]));
   }
   const models={},modelKeys=new Map(),points={},limits=config.lootMaxSpawnLimits[map.spt]||{};
   const staticLimited=new Set(containers.flatMap(p=>[...(data.pools[p.pool]?.items||[]),...(p.forcedItems||[])].filter(c=>Object.hasOwn(limits,c.tpl)&&!blocked.has(c.tpl)).map(c=>c.tpl)));

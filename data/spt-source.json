@@ -1,576 +1,576 @@
 {
-  "databasePath": "data/spt/5.0.0-c885329/database",
-  "retrievedAt": "2026-12-08T01:35:29.5514704Z",
+  "databasePath": "data/spt/5.0.0-22e6613/database",
+  "retrievedAt": "2026-12-13T12:48:49.963691+00:00",
   "repository": "https://github.com/SP-Tushonka/server-csharp",
   "channel": "5.0x-dev",
   "files": {
-    "locations/bigmap/allExtracts.json": {
-      "bytes": 10507,
-      "sha256": "c00f3423b9ebec4f3f9cf44292d618973785b227f3c05ebb248ed92bf824dff2"
-    },
-    "locations/labyrinth/base.json": {
-      "bytes": 38746,
-      "sha256": "a44273ee8a3a47285aa784711babc468dfc33349190a8248ad97094ff5b45a66"
-    },
-    "locations/terminal/statics.json": {
-      "bytes": 25028,
-      "sha256": "3833a2ce22c9d4c9d33ab4bcffb4f46576599e13dd313a4b94771c1a55b5f19a"
-    },
-    "locations/woods/base.json": {
-      "bytes": 273876,
-      "sha256": "cbe9d60169e9545ad327fd48eab1bada9128488eecaa4918a3a0537b9da794d9"
-    },
-    "locations/icebreaker/base.json": {
-      "bytes": 93928,
-      "sha256": "89bbabeb396872b53e339447a07bb6ea86cda8c57bbf9e49ad2a52d5d7484dac"
-    },
-    "locations/factory4_night/allExtracts.json": {
-      "bytes": 4319,
-      "sha256": "3bf1c38406a37f0c5c2261ceba1b647dded32c7340b7dba6a90055e5e3952914"
-    },
-    "locations/interchange/staticContainers.json": {
-      "bytes": 400894,
-      "sha256": "862310d8952e94433f8d702cb8e41340dfa955b958ebebe25ff2523a2f0191ea"
-    },
-    "locations/factory4_day/looseLoot.json": {
-      "bytes": 3290952,
-      "sha256": "1883a0768c6db9173fd18d0fc6df9115210d6d51ce291d814daf5b5555ddc92d"
-    },
-    "locations/sandbox/staticContainers.json": {
-      "bytes": 239102,
-      "sha256": "d0bfe15f12894f4b5856e78db71c11ed0a26967028fafd11fdb8c69bb6845b44"
-    },
-    "locations/sandbox_start/statics.json": {
-      "bytes": 7952,
-      "sha256": "0c5aad25e48a3f2ca1b59223eae0867e280c9bd7239b4b6500fa0909c47bac71"
-    },
-    "locations/bigmap/looseLoot.json": {
-      "bytes": 14142391,
-      "sha256": "781de3b567d8f6a745d4f1cc6bdbed30819a897fa9ba950f5644cefbbea9d4db"
-    },
-    "locations/labyrinth/staticAmmo.json": {
-      "bytes": 11839,
-      "sha256": "678f3877aeebae199f520a7b4e73f39df16fceb33b04f7a9c9e3e25a5d77585b"
-    },
-    "locations/shoreline/base.json": {
-      "bytes": 250856,
-      "sha256": "2df51588cc89329d2d2da091b3c9e9f916540ca612f5da858220f878cd1fa583"
-    },
-    "locations/factory4_night/staticLoot.json": {
-      "bytes": 475573,
-      "sha256": "bf7dd669a3ec4ac37b346f62fc80fb3bb2840a0bf7014486711ac4be9c9bd5f5"
-    },
-    "locations/laboratory_event/staticAmmo.json": {
-      "bytes": 11290,
-      "sha256": "3bdfa73b9818cdc6392f030a8ac3ac1fdb2c7409cdd72959be6f5802e849e8c3"
-    },
-    "locations/factory_event/staticAmmo.json": {
-      "bytes": 11788,
-      "sha256": "dae5987b08e7686e19461fdc4cd98d13f16708df2a2920b2f25880b87a54a0b2"
-    },
-    "locations/shoreline/staticAmmo.json": {
-      "bytes": 12535,
-      "sha256": "fc04c1d2a5013a2f28fb5eeac44b456c339dbc8eba7def22eaffe9fec9be77f9"
-    },
-    "locations/laboratory_event/allExtracts.json": {
-      "bytes": 5493,
-      "sha256": "cbeee01290b264952b767cc17183cb394e2ccf65c1759131558fe183593576ab"
-    },
-    "locations/rezervbase/allExtracts.json": {
-      "bytes": 5510,
-      "sha256": "756ea287d8bfab2186d80bae8faa194a98d7c4bfa08dd9da5d6091f946cc9aa8"
-    },
-    "locations/factory_event/looseLoot.json": {
-      "bytes": 1851132,
-      "sha256": "ff66d8fef7678569312d97771046ddc24228a26c43d914bbb64cf4a7686c1647"
-    },
-    "locations/privatearea/base.json": {
-      "bytes": 4200,
-      "sha256": "51a382463c1c3ead16e175cbcea9a43ce8c843d6391eeeca5755276858a3d383"
-    },
-    "locations/sandbox_high/statics.json": {
-      "bytes": 52560,
-      "sha256": "32248c0a1f45672030466995a0d6c3760337562a5afc7c16fc377a6f94bacf32"
-    },
-    "locations/icebreaker/staticContainers.json": {
-      "bytes": 33851,
-      "sha256": "b6dc14417f80b8eca92f197226a981d91f4eab5401902b48c43d6f0e2a2b7fd4"
-    },
-    "locations/laboratory_event/staticContainers.json": {
-      "bytes": 170633,
-      "sha256": "138052bbfa94c5daad61980896aa0b9e1c18d918211a36229a706a299789f724"
-    },
     "locales/global/ch.json": {
-      "bytes": 3010377,
-      "sha256": "4dbb04dd8fda8e265434932998a0dcf69c9fd9edd2fc2007f8af6db20899544e"
-    },
-    "locations/labyrinth/staticLoot.json": {
-      "bytes": 249698,
-      "sha256": "26dfb8e7c23cf4cbf0a8cbb3d6325d15f9d07906dd3abfcaa456cd0d3baebd38"
-    },
-    "locations/sandbox_start/staticAmmo.json": {
-      "bytes": 11290,
-      "sha256": "f976cdf07577c1f5c15436ee5098e196ca98c98a0695b9097a67f6f47b4c0095"
-    },
-    "locations/terminal/staticAmmo.json": {
-      "bytes": 11732,
-      "sha256": "aa509721a308b584429c2dce5803885cdf1dff17f086902c68297ea6e3dbb64f"
-    },
-    "locations/laboratory_event/statics.json": {
-      "bytes": 32211,
-      "sha256": "cefee85e1f1f3be59ef70a9661b34aee421f0af8b0a0989e334bf4fb059f365a"
-    },
-    "locations/terminal/staticLoot.json": {
-      "bytes": 626766,
-      "sha256": "5b0c23279e8acb37a2b270224bc1a6ab84bf4e47a5e100d9413f8fe75837486c"
-    },
-    "locations/bigmap/base.json": {
-      "bytes": 239849,
-      "sha256": "ee2df62c2b68854b1537ebaddecbf01d30a6abd4dabb7e8e1f64f6db5625e82d"
-    },
-    "locations/rezervbase/base.json": {
-      "bytes": 167399,
-      "sha256": "fbb6a2f91edb8162a2e04653867ddd9e69a384db5ad7584b5307a29ff063a4dd"
-    },
-    "locations/icebreaker/staticLoot.json": {
-      "bytes": 22847,
-      "sha256": "67d9dd809cb5a794b8c01f2690faa29a6e51c8d2883f2ec1a1fdfd521836b63e"
-    },
-    "locations/hideout/base.json": {
-      "bytes": 5467,
-      "sha256": "42310d7eedf738bdb92cea57f62de5cb6b5b114bffde265ffc300f5038997bef"
-    },
-    "locations/laboratory_dark/base.json": {
-      "bytes": 117296,
-      "sha256": "d9837685c8cad6dcdcf7ce8b297abbc6a1f5143d5049f63500f115729baab98d"
-    },
-    "locations/bigmap/staticLoot.json": {
-      "bytes": 899834,
-      "sha256": "612d2387e6b4ac307b3ed5c75efef23616c15e38b67a44433a24e44b58e7bc88"
-    },
-    "locations/icebreaker/looseLoot.json": {
-      "bytes": 2715887,
-      "sha256": "bcda80e77250be0039cab8fc108b8f933a882e18ab2935535b033ea5fcc8d003"
-    },
-    "locations/laboratory_event/looseLoot.json": {
-      "bytes": 11989030,
-      "sha256": "462be899f6f96811d046431fac55d2bbfade4cb8ae5d5b78d2208132655d6772"
-    },
-    "locations/factory_event/staticLoot.json": {
-      "bytes": 333422,
-      "sha256": "064abd30251294c73cf6dd1359e51b2d4c4a9ed8c43226d2ce486d4bb3824692"
-    },
-    "locations/factory4_night/staticAmmo.json": {
-      "bytes": 12279,
-      "sha256": "d4cdabdd1b9eab9a4aa4e851413d2c08a53453856a7462843ce2d356b3b010f5"
-    },
-    "locations/terminal/looseLoot.json": {
-      "bytes": 541666,
-      "sha256": "b8db5b2ecc9088267fd308427410294107d12a0aba8b1f239a9be91f31a89fd9"
-    },
-    "locations/rezervbase/staticContainers.json": {
-      "bytes": 494567,
-      "sha256": "52f0be69316832dcb048cefac6876f6b6868c115ecbe856dc823298e3bba77b8"
-    },
-    "locations/factory4_night/base.json": {
-      "bytes": 123966,
-      "sha256": "6cb44349728b846c95c86a81d28f086fcc843f15903282e6aaf9ea26dfb16362"
-    },
-    "locations/sandbox_start/staticLoot.json": {
-      "bytes": 192349,
-      "sha256": "e4be187845306e68001bf5fad4eff40fd9c5fb07ce6b5468b497a0bcf14fe17d"
-    },
-    "locations/laboratory/staticContainers.json": {
-      "bytes": 131978,
-      "sha256": "4bf220a04fb45e48a62d7e7ab76ac22a4714c300d17dcc0bef6f081559b6e410"
-    },
-    "locations/shoreline/staticContainers.json": {
-      "bytes": 326478,
-      "sha256": "10894bb2798d5f3b0ec88f5f2a1611192f0ec68b51a15d42c91d9f56ac7215dc"
-    },
-    "locations/shoreline/statics.json": {
-      "bytes": 87853,
-      "sha256": "d323d03f08ef67120370d6a14e6e900b225d036229d943b6d364a8107535a538"
-    },
-    "locations/sandbox_start/staticContainers.json": {
-      "bytes": 26553,
-      "sha256": "2c00c554ddf494b58d56d25a6d388686194a715286cae7abe81258ced9aed9e3"
-    },
-    "locations/icebreaker/staticAmmo.json": {
-      "bytes": 472,
-      "sha256": "8440d49ca5e2af1b4ead9329e95b9693bf3e3e005aac8f860ba27c4447ffa8db"
-    },
-    "locations/sandbox_start/base.json": {
-      "bytes": 47987,
-      "sha256": "44e3bac7efa116e3e86d9d8c4b775e7d364e402789fa79b289ca9f99abda2b2d"
-    },
-    "locations/terminal/staticContainers.json": {
-      "bytes": 95424,
-      "sha256": "bd4b411b41c7911def25a8ad98746fdeee8d8084a78fd85241aa84a0e37abf2b"
-    },
-    "locations/shoreline/staticLoot.json": {
-      "bytes": 855445,
-      "sha256": "08270ea1113bf07ea044c3750d2771840bece86866cb24ffb1e83c0e0038dce8"
-    },
-    "locations/lighthouse/staticContainers.json": {
-      "bytes": 267473,
-      "sha256": "66fe14f7851d89142e6fc7229f6ff7a167c5e0f8d286ddceebd9e586d117ed3d"
-    },
-    "locations/labyrinth/staticContainers.json": {
-      "bytes": 19551,
-      "sha256": "0fec0bc06a79a458a11c9ef1172f6ef6ab6b812219fe3e1dfd5cfa38cb6d367e"
-    },
-    "locations/lighthouse/statics.json": {
-      "bytes": 56014,
-      "sha256": "3867a2ba21da6fcc2ccb58e5255582c819825d97cd78813d671cc97593c88d05"
-    },
-    "locations/town/base.json": {
-      "bytes": 4182,
-      "sha256": "8d14f01f31223b6474915f962884c534fa6cee1f335d525edafb0fcaa4378b0c"
-    },
-    "locations/factory4_day/base.json": {
-      "bytes": 124798,
-      "sha256": "d2fae8c5fd27e7fb7903445e350933d7dbc9e9336469b2b309a5f1350c7b9846"
-    },
-    "locations/interchange/staticAmmo.json": {
-      "bytes": 12339,
-      "sha256": "2f97ccc979b6646aee29cb92402d9f1440897f65745962b8ea54ae0301bab3e7"
-    },
-    "locations/factory_event/allExtracts.json": {
-      "bytes": 4319,
-      "sha256": "3bf1c38406a37f0c5c2261ceba1b647dded32c7340b7dba6a90055e5e3952914"
+      "bytes": 3010482,
+      "sha256": "0ad059806ca2c036562c05536bd899948a54d0318540b19099ba260b2bd483fd"
     },
     "locales/global/en.json": {
       "bytes": 3046089,
       "sha256": "76b23c242a30b4befb23adec36ad36a84a4c7636f8313269c646cf20b3956729"
     },
-    "locations/woods/staticAmmo.json": {
-      "bytes": 12548,
-      "sha256": "bdf41f31ae5a5e15dfa209048648e7bb4f301dcfd76d8b61ac95755bc23807d4"
+    "locations/bigmap/allExtracts.json": {
+      "bytes": 10507,
+      "sha256": "c00f3423b9ebec4f3f9cf44292d618973785b227f3c05ebb248ed92bf824dff2"
     },
-    "locations/laboratory_event/staticLoot.json": {
-      "bytes": 563339,
-      "sha256": "57d17db0be15dc310d46dcc074cc63683056cfc618e1f7976c8e33516f2270e5"
+    "locations/bigmap/base.json": {
+      "bytes": 239849,
+      "sha256": "ee2df62c2b68854b1537ebaddecbf01d30a6abd4dabb7e8e1f64f6db5625e82d"
     },
-    "locations/labyrinth/statics.json": {
-      "bytes": 4561,
-      "sha256": "94b96faf357667227b15c8c60de3e7f0c0c3dbab3205787520401dc5f1f0b991"
-    },
-    "locations/tarkovstreets/staticAmmo.json": {
-      "bytes": 12562,
-      "sha256": "00f8fab06227675781b9a502945c03ff017bba56f179b9025c0eba9cb4f76110"
-    },
-    "locations/laboratory_dark/looseLoot.json": {
-      "bytes": 9066152,
-      "sha256": "041a5d7e910e488b495eceae02f35e21ac5c2780cd9601c2fe544a168198b6fe"
-    },
-    "locations/sandbox_high/staticLoot.json": {
-      "bytes": 865395,
-      "sha256": "ad368e168f7765e0f880d67ee4ec6c2dd43be308025ba444bc59b7589780a40a"
-    },
-    "locations/rezervbase/looseLoot.json": {
-      "bytes": 31940729,
-      "sha256": "700d1048af20ad5247bc93913c6987bfea74c0b99ce0c6089a223da699107543"
-    },
-    "locations/lighthouse/staticAmmo.json": {
-      "bytes": 12556,
-      "sha256": "bc4107b736a9bae5f18addb02068da3d91b38652b96face2c65524ddc874df21"
-    },
-    "templates/items.json": {
-      "bytes": 29842715,
-      "sha256": "8b9f17f621f6e7152a46f3d7c57b710b973e5da5eca00c384ed49394dcd0624a"
-    },
-    "locations/tarkovstreets/statics.json": {
-      "bytes": 116838,
-      "sha256": "658652166375d410aefd77ed4098ef66174c563f359765466af9c75ee0a9a4ba"
-    },
-    "locations/factory4_day/staticAmmo.json": {
-      "bytes": 12265,
-      "sha256": "d45b72557572774315167ceca56f8180ff93ed78a9702ef17806673def10da9d"
-    },
-    "locations/labyrinth/allExtracts.json": {
-      "bytes": 555,
-      "sha256": "03b4f487eb37044f751270fabab669f20e30dc521e7b2b1cc2f66bd531e468a6"
-    },
-    "locations/sandbox/staticAmmo.json": {
-      "bytes": 11691,
-      "sha256": "e0841ca645739b32c08f6c4741068e73a3019f6781dbc7e1c0d482c10008d436"
-    },
-    "locations/laboratory_event/base.json": {
-      "bytes": 177789,
-      "sha256": "ef0e8457492ef1d45f7e86ede45ac0f692a81a704cb08db3f6186da94e722af2"
-    },
-    "locations/sandbox_high/staticContainers.json": {
-      "bytes": 239099,
-      "sha256": "46f91890124cd8965c2f8c75e3350feb6aef95bf938606cbf8856c9744f6a18e"
-    },
-    "locations/labyrinth/looseLoot.json": {
-      "bytes": 4896457,
-      "sha256": "8eea2a063a8bf93488584961037f25453e5b26fe584e6c918500bd45882ee35d"
-    },
-    "locations/rezervbase/statics.json": {
-      "bytes": 108052,
-      "sha256": "9e5adc7ea6f54c36c25e176d0077d71ea21787bb7e849ba636165beb21b96cfc"
-    },
-    "locations/sandbox_high/looseLoot.json": {
-      "bytes": 9144625,
-      "sha256": "074fb94d1298c7661c899669656442612e64d4ee1575e44229217b6cf8da80b5"
-    },
-    "locations/factory4_day/allExtracts.json": {
-      "bytes": 4319,
-      "sha256": "3bf1c38406a37f0c5c2261ceba1b647dded32c7340b7dba6a90055e5e3952914"
-    },
-    "locations/sandbox/staticLoot.json": {
-      "bytes": 662620,
-      "sha256": "cc54284c5ffc738ad7e6db2741704b8e62143b551c60f4d463c5a6cfb5556387"
-    },
-    "locations/rezervbase/staticAmmo.json": {
-      "bytes": 12469,
-      "sha256": "376cbdc608fea52e5c8e4f8fc29abb3b83e2e743eab5d0ec5261207c08b5e4dc"
-    },
-    "locations/lighthouse/looseLoot.json": {
-      "bytes": 61243030,
-      "sha256": "6e18dd157e3c3277d2f7ed7cdefa870af660166ed6878d91baa1cf88aca9fbc4"
-    },
-    "locations/factory_event/statics.json": {
-      "bytes": 10850,
-      "sha256": "6abbc4ea76d45dbb9e1cf659325b158d6db8bce5ea3b3b405b3841ddd9ac5b31"
-    },
-    "locations/laboratory_dark/staticLoot.json": {
-      "bytes": 521315,
-      "sha256": "aed91567c7d03b8b8add24a1e3379f4e0175898aeb50128f13112f6670513ed7"
-    },
-    "locations/factory4_night/statics.json": {
-      "bytes": 16573,
-      "sha256": "f646a23efa5836d18e5cda0f8dcd86b1030787815d547af30840794c3a0871ab"
-    },
-    "locations/lighthouse/staticLoot.json": {
-      "bytes": 1067649,
-      "sha256": "f519b508ad7f857df508e42ebce14ac640701c5a31c3af2eff2b51a5530c892b"
-    },
-    "locations/sandbox_high/allExtracts.json": {
-      "bytes": 3917,
-      "sha256": "5d9deec13186b5191f065375bbc5737b61e4b16276a2fd92fbb1dbb12cf771ad"
-    },
-    "locations/sandbox/allExtracts.json": {
-      "bytes": 3917,
-      "sha256": "5d9deec13186b5191f065375bbc5737b61e4b16276a2fd92fbb1dbb12cf771ad"
-    },
-    "locations/sandbox_high/staticAmmo.json": {
-      "bytes": 12519,
-      "sha256": "ee0a542ec9d755ea6f3ac21fac3785cd3d479f0b8385676c68291590f2d828f0"
-    },
-    "locations/lighthouse2/base.json": {
-      "bytes": 51490,
-      "sha256": "f981a244ebe73f93bfd655170bd7f6a95da2384ddedb16377ba721e92599d61e"
-    },
-    "locations/woods/allExtracts.json": {
-      "bytes": 10047,
-      "sha256": "26f7a549388a911ccb5616aba38a32965d3679e63c880a543139f08515bbcc26"
-    },
-    "locations/laboratory/statics.json": {
-      "bytes": 28193,
-      "sha256": "cd2d30c9fca42ac37df498ae5f72269da4a7d10e438d10dcb71b8970940be0b3"
-    },
-    "locations/shoreline/allExtracts.json": {
-      "bytes": 6999,
-      "sha256": "c4dbb8e95f71225afa4e5503848665f033a59a8d76bac1b85a86a8bb402659d8"
-    },
-    "locations/sandbox/statics.json": {
-      "bytes": 52560,
-      "sha256": "32248c0a1f45672030466995a0d6c3760337562a5afc7c16fc377a6f94bacf32"
-    },
-    "locations/rezervbase/staticLoot.json": {
-      "bytes": 643697,
-      "sha256": "2862fe7fe1f9275554b92983c817b9c5e1cd05afa5644bdf2c78a81bd3bb0d39"
+    "locations/bigmap/looseLoot.json": {
+      "bytes": 14397281,
+      "sha256": "5133e9772193c23f8da0c59f1fcdf9af126e6f32b9cdbc4989431c3775bffd62"
     },
     "locations/bigmap/staticAmmo.json": {
-      "bytes": 12535,
-      "sha256": "a8e530508e4ef29449997b0fb64ad4737cf0d1cf8825f32ea468e49ca2eec3a8"
-    },
-    "locations/tarkovstreets/staticContainers.json": {
-      "bytes": 608169,
-      "sha256": "a585ceb2a853b324f55a50ddaf7ea2f0d9c51ad7d838bb50ca6a4219ae87a12a"
-    },
-    "locations/factory4_day/statics.json": {
-      "bytes": 16573,
-      "sha256": "f646a23efa5836d18e5cda0f8dcd86b1030787815d547af30840794c3a0871ab"
-    },
-    "locations/factory_event/staticContainers.json": {
-      "bytes": 61803,
-      "sha256": "f7429dbf3f418965f1df790016ad0e05052f815b7602d77e663c1d9eb7895833"
-    },
-    "locations/sandbox/looseLoot.json": {
-      "bytes": 6770447,
-      "sha256": "0bd07dc68acc2908141050e418bf87009923d876af3978a32f7dc5c56bbaf7b0"
-    },
-    "locations/tarkovstreets/allExtracts.json": {
-      "bytes": 9471,
-      "sha256": "46806748a51cff5508d02423461d6c585726e3b9d57054ed1027b47f731980fc"
-    },
-    "locations/woods/staticLoot.json": {
-      "bytes": 856376,
-      "sha256": "73cf1ab33be6273fd2d654a629cb1351e52415a2565e4fc948114577d8c1a9f2"
-    },
-    "locations/sandbox/base.json": {
-      "bytes": 164471,
-      "sha256": "1b7bbe68d4e877929d7b70c3ad8d019b77d5fe57b013f8cdb69f43070904ed27"
-    },
-    "locations/laboratory_dark/staticContainers.json": {
-      "bytes": 132001,
-      "sha256": "3fb1eec6fbfa25c51561f6ac03da6b632452dc02ee520506691e6757130213bd"
+      "bytes": 12539,
+      "sha256": "73bd72104774766245a8e159ff8eb71d76dc8d73c647e137aa4b49725f5965f8"
     },
     "locations/bigmap/staticContainers.json": {
-      "bytes": 265158,
-      "sha256": "8182eb583043f0c6a1c0e0a7df8647ce531d732843ca9ca8332dedc81beff05c"
+      "bytes": 265168,
+      "sha256": "247e59942d064c23692d7736cccde76de4a075e31d81a92844341b5b1da02137"
     },
-    "templates/quests.json": {
-      "bytes": 33889229,
-      "sha256": "b0f430ba592508cb3f9d8f2191ffc980b94cd497f36770502bb7957b0b969ea8"
-    },
-    "locations/laboratory/base.json": {
-      "bytes": 139516,
-      "sha256": "48c01df55afa90ccf297cbdc21752362729465ce799533f58fd757ff35836153"
-    },
-    "locations/factory4_day/staticLoot.json": {
-      "bytes": 473055,
-      "sha256": "a69b57ba51486c4da4614ed12d578d29a34171449fe2bd29c0b0af03beaf1d17"
-    },
-    "locations/woods/staticContainers.json": {
-      "bytes": 191382,
-      "sha256": "4689f23f22779b4422fe51820814512591b0c82659ac8e3620cb5f8bde094f63"
-    },
-    "locations/interchange/allExtracts.json": {
-      "bytes": 4461,
-      "sha256": "d574d658f60c41cabf54f600bd7eedd6662fb533d701b5c6112236e9790baac0"
-    },
-    "locations/laboratory_dark/statics.json": {
-      "bytes": 28193,
-      "sha256": "cd2d30c9fca42ac37df498ae5f72269da4a7d10e438d10dcb71b8970940be0b3"
-    },
-    "locations/shoreline/looseLoot.json": {
-      "bytes": 16948003,
-      "sha256": "8ca098858a0c1bd9291e4bb416c598ca6e0cc0da0ad1bbdca6bbef7076aa13db"
-    },
-    "locations/interchange/looseLoot.json": {
-      "bytes": 29980414,
-      "sha256": "65cd5832ac92a0aa2c9529c3d9ca858f99d3b51a4624eac46c5a5060582aee1c"
-    },
-    "locations/factory_event/base.json": {
-      "bytes": 125384,
-      "sha256": "5131016ecdbb0eb60514b446fd8b52bc48b5fd52650b947b75d4a9883cf1c002"
-    },
-    "locations/laboratory/looseLoot.json": {
-      "bytes": 10861342,
-      "sha256": "83fb04700ea3ce883b448fba21e1c3e41cc4fae85b9daf50132b7eef7193102b"
-    },
-    "locations/interchange/base.json": {
-      "bytes": 206721,
-      "sha256": "a660a8a6888a0b82e9a20d432068b6158572d5239011c5b0c2d40c42dc900f75"
-    },
-    "locations/woods/statics.json": {
-      "bytes": 35549,
-      "sha256": "e5d276df7c5282dfc00240bdb1395ec5033ec9972223be29874d521e8552a8f4"
-    },
-    "locations/interchange/statics.json": {
-      "bytes": 76955,
-      "sha256": "dd3ac42275e4aeb65b801df66f3101e4a18b6b2525f436fb663cfbe556140e2e"
-    },
-    "locations/icebreaker/statics.json": {
-      "bytes": 7016,
-      "sha256": "fdb8b5caf01c24d26ef552bba32974b2c9f862c5037c1aae1dade9255c316b9d"
-    },
-    "locations/terminal/base.json": {
-      "bytes": 157911,
-      "sha256": "38b034a1fa0c0cdd5443f1631bdf8a4a16b85439294209d4e9148bd41d0a3ce6"
-    },
-    "locations/laboratory_dark/staticAmmo.json": {
-      "bytes": 11248,
-      "sha256": "82c2989bbe0189735dbcb40baa3f5a11043016fefaaa0931f674ba6e628c3189"
-    },
-    "locations/lighthouse/base.json": {
-      "bytes": 198878,
-      "sha256": "460bba0ce296a1d9c5b41f370c4ecd6a3b778cb80f0c88afb9f8fb8784a41b97"
-    },
-    "locations/sandbox_start/looseLoot.json": {
-      "bytes": 70144,
-      "sha256": "608a0f93ab953aaa912d97d74c033425483309240ccb181adc88cbcdff9dd682"
+    "locations/bigmap/staticLoot.json": {
+      "bytes": 901444,
+      "sha256": "46d28e73d63df76f6f0d95bb8b93fa243925cd225eb9f7fe8b2465ccd2462efc"
     },
     "locations/bigmap/statics.json": {
-      "bytes": 56850,
-      "sha256": "21971c6c919604c0d0d7a2956d9fd966e575a70983754cc83da984665a78407f"
-    },
-    "locations/factory4_night/looseLoot.json": {
-      "bytes": 3469686,
-      "sha256": "c5c643e29fefdd2334548de5d8521bd9a454e512199ff617d7b8c0e1a2e0877e"
-    },
-    "locations/laboratory/allExtracts.json": {
-      "bytes": 5493,
-      "sha256": "cbeee01290b264952b767cc17183cb394e2ccf65c1759131558fe183593576ab"
-    },
-    "templates/handbook.json": {
-      "bytes": 672123,
-      "sha256": "a801b1f1dcbd6929b3feb44589007dc099ab35833a2fb912d9da59fdcb33901f"
-    },
-    "locations/sandbox_high/base.json": {
-      "bytes": 178666,
-      "sha256": "2e78fdcb2568a1f110d6b79af3bf6585e5b5b1b4cae76a91002eac4d3bcd1b5c"
-    },
-    "locations/lighthouse/allExtracts.json": {
-      "bytes": 6571,
-      "sha256": "78a4da88206eeff6bd107f7b65eb8640e303aa4874adea5d57e63951466e0f32"
-    },
-    "locations/laboratory/staticLoot.json": {
-      "bytes": 562057,
-      "sha256": "1bae0006f10836a8eabf92b52b3b5915f70524d5756cd00854dd5cf9c684d940"
-    },
-    "locations/woods/looseLoot.json": {
-      "bytes": 16566979,
-      "sha256": "6eda7824c40567d1b92252927d599bf8d58bd4143677e86365a85818da2819d8"
+      "bytes": 56854,
+      "sha256": "3ecffd7a99763f9e1357c305d727c7d5b48fd72b2f59dc835dff16c3af95c675"
     },
     "locations/develop/base.json": {
       "bytes": 15653,
       "sha256": "e7a914fd29c849b6b1504e13c666b1e20dda812b4f7624a6689f03ad7b01c866"
     },
-    "locations/terminal_ui/base.json": {
-      "bytes": 156391,
-      "sha256": "db2c96d876d97c3158e64ae6027d93138cb4970d36d8254fdd59199e9e515c2d"
+    "locations/factory4_day/allExtracts.json": {
+      "bytes": 4319,
+      "sha256": "3bf1c38406a37f0c5c2261ceba1b647dded32c7340b7dba6a90055e5e3952914"
     },
-    "locations/factory4_night/staticContainers.json": {
-      "bytes": 68609,
-      "sha256": "f73bd6246d229ec74b4db9935cb07c46f5221901d508f5ae7be58d3d70df61d3"
+    "locations/factory4_day/base.json": {
+      "bytes": 124798,
+      "sha256": "d2fae8c5fd27e7fb7903445e350933d7dbc9e9336469b2b309a5f1350c7b9846"
     },
-    "locations/tarkovstreets/looseLoot.json": {
-      "bytes": 58756177,
-      "sha256": "dde62292a024fa45cb0a9586aaddd3d69099a70b7ec452011b111cb456e9cdd1"
+    "locations/factory4_day/looseLoot.json": {
+      "bytes": 3356620,
+      "sha256": "62b393ced1daa501206e73afe2d1f23529b8b6ce85ffc94b9b0d6324b11f353b"
     },
-    "locations/interchange/staticLoot.json": {
-      "bytes": 987153,
-      "sha256": "e6663448dfb31dcd9af93210acfa5cb97ec49287b380516fe12083d7443095d1"
-    },
-    "locations/tarkovstreets/staticLoot.json": {
-      "bytes": 874311,
-      "sha256": "a1b8fcffd706c7b0b0acddfe1ee14687a45f5c19610f0459652da24812a5f07f"
+    "locations/factory4_day/staticAmmo.json": {
+      "bytes": 12267,
+      "sha256": "d22582cbe19eecf73c0cb33d91395f9c8f2865471e1e6534425ad2dc46a3d8c4"
     },
     "locations/factory4_day/staticContainers.json": {
       "bytes": 69018,
-      "sha256": "9995e1bb09002ab59f48a53c332525c3e355d8ee577c5af2e518260b83ac79f5"
+      "sha256": "5846718d59602b24b1e27404e967d68e9a12114e7b1f27c274c134a75facc1f5"
+    },
+    "locations/factory4_day/staticLoot.json": {
+      "bytes": 475474,
+      "sha256": "c00c1289356d5be7e31853d3969ff73354bc1150c035791d9d8ba8aeb59e3cb1"
+    },
+    "locations/factory4_day/statics.json": {
+      "bytes": 16574,
+      "sha256": "8335bcb6703991520ed02102354d87d624a6a02fbff2344e6d5e1a2a78c415fa"
+    },
+    "locations/factory4_night/allExtracts.json": {
+      "bytes": 4319,
+      "sha256": "3bf1c38406a37f0c5c2261ceba1b647dded32c7340b7dba6a90055e5e3952914"
+    },
+    "locations/factory4_night/base.json": {
+      "bytes": 123966,
+      "sha256": "6cb44349728b846c95c86a81d28f086fcc843f15903282e6aaf9ea26dfb16362"
+    },
+    "locations/factory4_night/looseLoot.json": {
+      "bytes": 3523042,
+      "sha256": "8774cd7ca1b433d23405d1bb7c17c4afac99a042f337c2c8eb078a6e5e3a3874"
+    },
+    "locations/factory4_night/staticAmmo.json": {
+      "bytes": 12282,
+      "sha256": "94499764e9e4e412ce52347d114cd99a0b6393e439f120e90c5cf5472328f985"
+    },
+    "locations/factory4_night/staticContainers.json": {
+      "bytes": 68610,
+      "sha256": "32993bb56f9f89ca4e5838392a0eb71aa7e1666f14047a133f07e304a7802a49"
+    },
+    "locations/factory4_night/staticLoot.json": {
+      "bytes": 477732,
+      "sha256": "285d811ea1d01c64992419bf9bf5c2e8d2b016f04078f671ce07566cd34c75ad"
+    },
+    "locations/factory4_night/statics.json": {
+      "bytes": 16578,
+      "sha256": "03866c4e225399a3518de01e4afb92d02cd62602335c4fabc8bb43eb3422b78d"
+    },
+    "locations/factory_event/allExtracts.json": {
+      "bytes": 4319,
+      "sha256": "3bf1c38406a37f0c5c2261ceba1b647dded32c7340b7dba6a90055e5e3952914"
+    },
+    "locations/factory_event/base.json": {
+      "bytes": 125384,
+      "sha256": "5131016ecdbb0eb60514b446fd8b52bc48b5fd52650b947b75d4a9883cf1c002"
+    },
+    "locations/factory_event/looseLoot.json": {
+      "bytes": 1894155,
+      "sha256": "ecd2dfb367f96e17cadac1a4d4e64f450c3fa81790e7f70776c3447367c495e6"
+    },
+    "locations/factory_event/staticAmmo.json": {
+      "bytes": 11850,
+      "sha256": "fb27e9f67b79412d65aa03f8c67088a83575b3f9b557aa7d021fcc768155c109"
+    },
+    "locations/factory_event/staticContainers.json": {
+      "bytes": 61801,
+      "sha256": "f096b369abdf92d9a937d8a12dbfacbc62eb2bbb4c055166f6d042fb1216bbd5"
+    },
+    "locations/factory_event/staticLoot.json": {
+      "bytes": 340978,
+      "sha256": "d418fe5cb1543f17609e68157af0c8e9d41610bf6e1b21090b26dd5ee0eb8bcd"
+    },
+    "locations/factory_event/statics.json": {
+      "bytes": 10850,
+      "sha256": "6abbc4ea76d45dbb9e1cf659325b158d6db8bce5ea3b3b405b3841ddd9ac5b31"
+    },
+    "locations/hideout/base.json": {
+      "bytes": 5467,
+      "sha256": "42310d7eedf738bdb92cea57f62de5cb6b5b114bffde265ffc300f5038997bef"
+    },
+    "locations/icebreaker/base.json": {
+      "bytes": 93928,
+      "sha256": "89bbabeb396872b53e339447a07bb6ea86cda8c57bbf9e49ad2a52d5d7484dac"
+    },
+    "locations/icebreaker/looseLoot.json": {
+      "bytes": 2743006,
+      "sha256": "b29b2fa74a7c1308d50c8a31ac7c13903ba5ec4f43fd9160ff398a75190648b3"
+    },
+    "locations/icebreaker/staticAmmo.json": {
+      "bytes": 472,
+      "sha256": "8440d49ca5e2af1b4ead9329e95b9693bf3e3e005aac8f860ba27c4447ffa8db"
+    },
+    "locations/icebreaker/staticContainers.json": {
+      "bytes": 33854,
+      "sha256": "b881176886e9f9250c68d1bf1d9cda062fbc09cf076882ececfe02d8e5ba61fa"
+    },
+    "locations/icebreaker/staticLoot.json": {
+      "bytes": 22851,
+      "sha256": "1d03d540dcdc126fa770a6e5c7503ccc9e3767320a1af37e37430d5cc2ed0234"
+    },
+    "locations/icebreaker/statics.json": {
+      "bytes": 7016,
+      "sha256": "beb0ef0d900956d5e3c0d7bce61acdc2b516e7f413fd3676c5bcf3f2654da99a"
+    },
+    "locations/interchange/allExtracts.json": {
+      "bytes": 4461,
+      "sha256": "d574d658f60c41cabf54f600bd7eedd6662fb533d701b5c6112236e9790baac0"
+    },
+    "locations/interchange/base.json": {
+      "bytes": 206721,
+      "sha256": "a660a8a6888a0b82e9a20d432068b6158572d5239011c5b0c2d40c42dc900f75"
+    },
+    "locations/interchange/looseLoot.json": {
+      "bytes": 30591425,
+      "sha256": "71a36472a9eb2272c259c92ecdbb68f326e33a6d3bef172a9443a9067a05faec"
+    },
+    "locations/interchange/staticAmmo.json": {
+      "bytes": 12343,
+      "sha256": "7b9ee4d33f69d5c3aa7dab8158e30187e91faaf2c511a26104e94519125d9f87"
+    },
+    "locations/interchange/staticContainers.json": {
+      "bytes": 400884,
+      "sha256": "e4abb5a1d9d13872f6e81b11aba209bf725276d5bad859a5de5ce03cc8ad614b"
+    },
+    "locations/interchange/staticLoot.json": {
+      "bytes": 988925,
+      "sha256": "de2716817600ac7136126de4e0eaa0ed2101a3931882888938ab7c63a42fc2e1"
+    },
+    "locations/interchange/statics.json": {
+      "bytes": 76955,
+      "sha256": "0ea3d7866fc4692b0d68df424c496b09be311321e35da3956662c1426df0b956"
+    },
+    "locations/laboratory/allExtracts.json": {
+      "bytes": 5493,
+      "sha256": "cbeee01290b264952b767cc17183cb394e2ccf65c1759131558fe183593576ab"
+    },
+    "locations/laboratory/base.json": {
+      "bytes": 139516,
+      "sha256": "48c01df55afa90ccf297cbdc21752362729465ce799533f58fd757ff35836153"
+    },
+    "locations/laboratory/looseLoot.json": {
+      "bytes": 10982098,
+      "sha256": "984a81f584300239441cb3bcc4b1ba10fb714b3218fd2ed250ddd589e7d8ad89"
+    },
+    "locations/laboratory/staticAmmo.json": {
+      "bytes": 11290,
+      "sha256": "aa17454ac839257d89453ef4dbe9aa55f94555d03ba42d6301872c5981b7f942"
+    },
+    "locations/laboratory/staticContainers.json": {
+      "bytes": 131978,
+      "sha256": "a96a666b6eb386f238ba9412595346e99757b2d9c0aa81fe4f73afaf9e5be5ca"
+    },
+    "locations/laboratory/staticLoot.json": {
+      "bytes": 563661,
+      "sha256": "fb54cc831f84cb116a7ea4f371e65ef1af33089d436ffc46f460fb77abd4605a"
+    },
+    "locations/laboratory/statics.json": {
+      "bytes": 28193,
+      "sha256": "20bcad203d558d6e81fc2661a384aac511416819a7faa40ac944219ef2c0c90c"
+    },
+    "locations/laboratory_dark/base.json": {
+      "bytes": 117296,
+      "sha256": "d9837685c8cad6dcdcf7ce8b297abbc6a1f5143d5049f63500f115729baab98d"
+    },
+    "locations/laboratory_dark/looseLoot.json": {
+      "bytes": 9203393,
+      "sha256": "b67edd8119842b66c0248ab7b26349e563ed5e2a57b8283d3522cebc8a7181dd"
+    },
+    "locations/laboratory_dark/staticAmmo.json": {
+      "bytes": 11252,
+      "sha256": "6244bdfb8899a927a8a3e9011121cc3d6f8b5f0836e40ea3a264cc82e7c8f224"
+    },
+    "locations/laboratory_dark/staticContainers.json": {
+      "bytes": 131998,
+      "sha256": "bbaafaf99adef9f65724c2fdeafcd83bab00d800270e2810acb2cf311acc2db5"
+    },
+    "locations/laboratory_dark/staticLoot.json": {
+      "bytes": 524220,
+      "sha256": "6c707ae1cb784ad1825894aedb016233e44d5c9b5f3901038f9d0a7e9c008e18"
+    },
+    "locations/laboratory_dark/statics.json": {
+      "bytes": 28193,
+      "sha256": "23ee5c4ff595f759ed784207e09d4218bb462e52bdcdd85df28bf4e5ec93721a"
+    },
+    "locations/laboratory_event/allExtracts.json": {
+      "bytes": 5493,
+      "sha256": "cbeee01290b264952b767cc17183cb394e2ccf65c1759131558fe183593576ab"
+    },
+    "locations/laboratory_event/base.json": {
+      "bytes": 177789,
+      "sha256": "ef0e8457492ef1d45f7e86ede45ac0f692a81a704cb08db3f6186da94e722af2"
+    },
+    "locations/laboratory_event/looseLoot.json": {
+      "bytes": 12165471,
+      "sha256": "f33186824dcaa0de29451e015aaaaaf5ffb0df1ba336b43cced9068e9bfe3443"
+    },
+    "locations/laboratory_event/staticAmmo.json": {
+      "bytes": 11290,
+      "sha256": "aa17454ac839257d89453ef4dbe9aa55f94555d03ba42d6301872c5981b7f942"
+    },
+    "locations/laboratory_event/staticContainers.json": {
+      "bytes": 170640,
+      "sha256": "469bbb1b077fe0756acb0c34098c78b5ca7e1b6236c8ebd8b5b9f32390255117"
+    },
+    "locations/laboratory_event/staticLoot.json": {
+      "bytes": 564943,
+      "sha256": "78720e7aa7bbcc1c66a09f69f43ed4861a0f760110f9e2a6442f0aa9dbb6d3a9"
+    },
+    "locations/laboratory_event/statics.json": {
+      "bytes": 32211,
+      "sha256": "cefee85e1f1f3be59ef70a9661b34aee421f0af8b0a0989e334bf4fb059f365a"
+    },
+    "locations/labyrinth/allExtracts.json": {
+      "bytes": 555,
+      "sha256": "03b4f487eb37044f751270fabab669f20e30dc521e7b2b1cc2f66bd531e468a6"
+    },
+    "locations/labyrinth/base.json": {
+      "bytes": 38746,
+      "sha256": "a44273ee8a3a47285aa784711babc468dfc33349190a8248ad97094ff5b45a66"
+    },
+    "locations/labyrinth/looseLoot.json": {
+      "bytes": 4966754,
+      "sha256": "597c0fbc2f97bab2ee222da59945a6e91ce974d8d25597b319bd440aa05b7ffc"
+    },
+    "locations/labyrinth/staticAmmo.json": {
+      "bytes": 11843,
+      "sha256": "a019a2b779aba7191f811367cba876d071ddd050a5b2bfce426dd284f8e98270"
+    },
+    "locations/labyrinth/staticContainers.json": {
+      "bytes": 19551,
+      "sha256": "132593ddca7d008fb3db4baa1c908fe072ec2ba8bdbfd6223c54cf9c0db9a32e"
+    },
+    "locations/labyrinth/staticLoot.json": {
+      "bytes": 249853,
+      "sha256": "3384e79c348ed461373299757562e7cc84160750ff1b0c1f34076afeed1dc331"
+    },
+    "locations/labyrinth/statics.json": {
+      "bytes": 4561,
+      "sha256": "e93ae260d23ca9f0282f7d7734deb580a6e7914ba81c2cb0899cc1f9b2d84485"
+    },
+    "locations/lighthouse/allExtracts.json": {
+      "bytes": 6571,
+      "sha256": "78a4da88206eeff6bd107f7b65eb8640e303aa4874adea5d57e63951466e0f32"
+    },
+    "locations/lighthouse/base.json": {
+      "bytes": 198878,
+      "sha256": "460bba0ce296a1d9c5b41f370c4ecd6a3b778cb80f0c88afb9f8fb8784a41b97"
+    },
+    "locations/lighthouse/looseLoot.json": {
+      "bytes": 61987763,
+      "sha256": "8014979a3c6885e310c23d8b7f740f3a764909e33b80f2ff78831f18410e2c97"
+    },
+    "locations/lighthouse/staticAmmo.json": {
+      "bytes": 12558,
+      "sha256": "22d5fac62affb078011c8b665fc7db1de9ccdaf89647633f65303a8bfbd161e0"
+    },
+    "locations/lighthouse/staticContainers.json": {
+      "bytes": 267473,
+      "sha256": "ce5ade91ae9a01479005c38a0093818b70d3e03de37679f580b0b2090c1746f1"
+    },
+    "locations/lighthouse/staticLoot.json": {
+      "bytes": 1070906,
+      "sha256": "a6792cc36c2c490de09ef98c69673107a9656adaa45bfbc84f6976569a392989"
+    },
+    "locations/lighthouse/statics.json": {
+      "bytes": 56014,
+      "sha256": "a9bbf20b1789aeac8d94da27a1b1b006d05de49d4a4e0acca3c6f12e24ac9bf3"
+    },
+    "locations/lighthouse2/base.json": {
+      "bytes": 51490,
+      "sha256": "f981a244ebe73f93bfd655170bd7f6a95da2384ddedb16377ba721e92599d61e"
+    },
+    "locations/privatearea/base.json": {
+      "bytes": 4200,
+      "sha256": "51a382463c1c3ead16e175cbcea9a43ce8c843d6391eeeca5755276858a3d383"
+    },
+    "locations/rezervbase/allExtracts.json": {
+      "bytes": 5510,
+      "sha256": "756ea287d8bfab2186d80bae8faa194a98d7c4bfa08dd9da5d6091f946cc9aa8"
+    },
+    "locations/rezervbase/base.json": {
+      "bytes": 167399,
+      "sha256": "fbb6a2f91edb8162a2e04653867ddd9e69a384db5ad7584b5307a29ff063a4dd"
+    },
+    "locations/rezervbase/looseLoot.json": {
+      "bytes": 32509995,
+      "sha256": "cbf2e899046f05ba7199087d1354c079de43b6a7ae03d36a1a9b53802b34fa9b"
+    },
+    "locations/rezervbase/staticAmmo.json": {
+      "bytes": 12471,
+      "sha256": "7117c9016724dd4fc03d06dda8e7454805c088d1b05848b7d2867ec7cd1a4aac"
+    },
+    "locations/rezervbase/staticContainers.json": {
+      "bytes": 494571,
+      "sha256": "8883f46ee3e39671d96c051ac838871506a470090598b22c9b6a05a331904f3c"
+    },
+    "locations/rezervbase/staticLoot.json": {
+      "bytes": 645116,
+      "sha256": "763c8799842a05695818deb8e0414e214487be12ff3f4e678c458bc7aa4bead6"
+    },
+    "locations/rezervbase/statics.json": {
+      "bytes": 108052,
+      "sha256": "08312b60625a42e147a74cfb94deec9cce4750024152c2ae24efc62807b8712a"
+    },
+    "locations/sandbox/allExtracts.json": {
+      "bytes": 3917,
+      "sha256": "5d9deec13186b5191f065375bbc5737b61e4b16276a2fd92fbb1dbb12cf771ad"
+    },
+    "locations/sandbox/base.json": {
+      "bytes": 164471,
+      "sha256": "1b7bbe68d4e877929d7b70c3ad8d019b77d5fe57b013f8cdb69f43070904ed27"
+    },
+    "locations/sandbox/looseLoot.json": {
+      "bytes": 6770447,
+      "sha256": "0bd07dc68acc2908141050e418bf87009923d876af3978a32f7dc5c56bbaf7b0"
+    },
+    "locations/sandbox/staticAmmo.json": {
+      "bytes": 11691,
+      "sha256": "e0841ca645739b32c08f6c4741068e73a3019f6781dbc7e1c0d482c10008d436"
+    },
+    "locations/sandbox/staticContainers.json": {
+      "bytes": 239102,
+      "sha256": "d0bfe15f12894f4b5856e78db71c11ed0a26967028fafd11fdb8c69bb6845b44"
+    },
+    "locations/sandbox/staticLoot.json": {
+      "bytes": 662620,
+      "sha256": "cc54284c5ffc738ad7e6db2741704b8e62143b551c60f4d463c5a6cfb5556387"
+    },
+    "locations/sandbox/statics.json": {
+      "bytes": 52560,
+      "sha256": "5b1c124d1120b1faf1607be48e2715caa7c7085984ee084f527303c533227a2d"
+    },
+    "locations/sandbox_high/allExtracts.json": {
+      "bytes": 3917,
+      "sha256": "5d9deec13186b5191f065375bbc5737b61e4b16276a2fd92fbb1dbb12cf771ad"
+    },
+    "locations/sandbox_high/base.json": {
+      "bytes": 178666,
+      "sha256": "2e78fdcb2568a1f110d6b79af3bf6585e5b5b1b4cae76a91002eac4d3bcd1b5c"
+    },
+    "locations/sandbox_high/looseLoot.json": {
+      "bytes": 9199581,
+      "sha256": "e1b7ab19b2c85afab892e7c7de92fed3b354880a65258afe8bc6ef029739f4b2"
+    },
+    "locations/sandbox_high/staticAmmo.json": {
+      "bytes": 12522,
+      "sha256": "32ee5074ead55de0c69473042794c08e2f958706f07dcae4117522dc042996fb"
+    },
+    "locations/sandbox_high/staticContainers.json": {
+      "bytes": 239101,
+      "sha256": "3208e686008fdd4df9d52717ce6d3ebbe67144d6208c0952f887c3dd48b9ce97"
+    },
+    "locations/sandbox_high/staticLoot.json": {
+      "bytes": 869983,
+      "sha256": "2699001670987a82e7cf2fa2be4f88c71835abdc0b9e462ff929c4ea5ccb8189"
+    },
+    "locations/sandbox_high/statics.json": {
+      "bytes": 52560,
+      "sha256": "b10d8a1d405409caf4b46a4884e32ffdc7b5a08db2f6225d2321c623cfacc6ed"
+    },
+    "locations/sandbox_start/base.json": {
+      "bytes": 47987,
+      "sha256": "44e3bac7efa116e3e86d9d8c4b775e7d364e402789fa79b289ca9f99abda2b2d"
+    },
+    "locations/sandbox_start/looseLoot.json": {
+      "bytes": 70144,
+      "sha256": "608a0f93ab953aaa912d97d74c033425483309240ccb181adc88cbcdff9dd682"
+    },
+    "locations/sandbox_start/staticAmmo.json": {
+      "bytes": 11290,
+      "sha256": "f976cdf07577c1f5c15436ee5098e196ca98c98a0695b9097a67f6f47b4c0095"
+    },
+    "locations/sandbox_start/staticContainers.json": {
+      "bytes": 26553,
+      "sha256": "2c00c554ddf494b58d56d25a6d388686194a715286cae7abe81258ced9aed9e3"
+    },
+    "locations/sandbox_start/staticLoot.json": {
+      "bytes": 192349,
+      "sha256": "e4be187845306e68001bf5fad4eff40fd9c5fb07ce6b5468b497a0bcf14fe17d"
+    },
+    "locations/sandbox_start/statics.json": {
+      "bytes": 7952,
+      "sha256": "0c5aad25e48a3f2ca1b59223eae0867e280c9bd7239b4b6500fa0909c47bac71"
+    },
+    "locations/shoreline/allExtracts.json": {
+      "bytes": 6999,
+      "sha256": "c4dbb8e95f71225afa4e5503848665f033a59a8d76bac1b85a86a8bb402659d8"
+    },
+    "locations/shoreline/base.json": {
+      "bytes": 250856,
+      "sha256": "2df51588cc89329d2d2da091b3c9e9f916540ca612f5da858220f878cd1fa583"
+    },
+    "locations/shoreline/looseLoot.json": {
+      "bytes": 17194796,
+      "sha256": "b291fd4429a7314f30c331515c0d21d243fb9c62b988a9d6b9f05b541dcd5764"
+    },
+    "locations/shoreline/staticAmmo.json": {
+      "bytes": 12536,
+      "sha256": "e06908941c0f6d4b3d6f0d7724f3bb169d7886808d50a9a1153e0e8dd8251111"
+    },
+    "locations/shoreline/staticContainers.json": {
+      "bytes": 326478,
+      "sha256": "3e22244aa74ebd9823c6af501ba46e73b772b1c382674e1936d370f7f0019938"
+    },
+    "locations/shoreline/staticLoot.json": {
+      "bytes": 856638,
+      "sha256": "186f4ff1967d751fa505ef43d03ff79474c69f59e1ee8438a2fc28c9c1ffe6d5"
+    },
+    "locations/shoreline/statics.json": {
+      "bytes": 87853,
+      "sha256": "4006567048c4dc4e9058ef580c91573be59ae894a596e63bb9800b5f2e92f380"
+    },
+    "locations/suburbs/base.json": {
+      "bytes": 4189,
+      "sha256": "640c2246109c7c7bad87517ce4861dbfdc20c62fab9919e1717427df8f01c0d7"
+    },
+    "locations/tarkovstreets/allExtracts.json": {
+      "bytes": 9471,
+      "sha256": "46806748a51cff5508d02423461d6c585726e3b9d57054ed1027b47f731980fc"
     },
     "locations/tarkovstreets/base.json": {
       "bytes": 329014,
       "sha256": "c716f9273c1a5f4dd8f01eadcfd0833c3d7687d4f3a836ed7d166dc2146ca885"
     },
-    "locations/laboratory/staticAmmo.json": {
-      "bytes": 11290,
-      "sha256": "3bdfa73b9818cdc6392f030a8ac3ac1fdb2c7409cdd72959be6f5802e849e8c3"
+    "locations/tarkovstreets/looseLoot.json": {
+      "bytes": 59343605,
+      "sha256": "88a83b89b04b9b540d99b2b44019232a1f5683b444015d3da565ab3d54a9f1a5"
     },
-    "locations/suburbs/base.json": {
-      "bytes": 4189,
-      "sha256": "640c2246109c7c7bad87517ce4861dbfdc20c62fab9919e1717427df8f01c0d7"
+    "locations/tarkovstreets/staticAmmo.json": {
+      "bytes": 12563,
+      "sha256": "28678109c831dea788a120da306750126c4e1ca73f5d6eedae6e3656b31961da"
+    },
+    "locations/tarkovstreets/staticContainers.json": {
+      "bytes": 608181,
+      "sha256": "856a5c353d5cc7c254f7258e0a8ee30f0915d185401051b45aa1bb6ed30e5819"
+    },
+    "locations/tarkovstreets/staticLoot.json": {
+      "bytes": 876813,
+      "sha256": "98a8b4a729ece1cc4fb91148bae84bf4ae9ce090982134e6bf2443f8fa73f933"
+    },
+    "locations/tarkovstreets/statics.json": {
+      "bytes": 116840,
+      "sha256": "58eebad14ce3d81c9726c47e110836874e3c4a4633faf98b248949a9b6611886"
+    },
+    "locations/terminal/base.json": {
+      "bytes": 157911,
+      "sha256": "38b034a1fa0c0cdd5443f1631bdf8a4a16b85439294209d4e9148bd41d0a3ce6"
+    },
+    "locations/terminal/looseLoot.json": {
+      "bytes": 542942,
+      "sha256": "f3283f02764b31c5513944672bec24e75dfad248f07d9f7c259cc4c1b9e31761"
+    },
+    "locations/terminal/staticAmmo.json": {
+      "bytes": 11734,
+      "sha256": "05b021943708383e98f76488041bb2c580fcfeb07efd0d472941f34c838f0782"
+    },
+    "locations/terminal/staticContainers.json": {
+      "bytes": 95426,
+      "sha256": "9c290fe6c40d324d78edecf77689273ec7679882694013bf8b1278e2f78b4aa9"
+    },
+    "locations/terminal/staticLoot.json": {
+      "bytes": 629536,
+      "sha256": "15a9d1efc14da40788f543425722e79ef08dc6a250a5e4d506f61fe9fd9feef5"
+    },
+    "locations/terminal/statics.json": {
+      "bytes": 25028,
+      "sha256": "93130cf94f604f276262d603e1a4815a03c735921b0fd33d2a68be7b0561a6ef"
+    },
+    "locations/terminal_ui/base.json": {
+      "bytes": 156391,
+      "sha256": "db2c96d876d97c3158e64ae6027d93138cb4970d36d8254fdd59199e9e515c2d"
+    },
+    "locations/town/base.json": {
+      "bytes": 4182,
+      "sha256": "8d14f01f31223b6474915f962884c534fa6cee1f335d525edafb0fcaa4378b0c"
+    },
+    "locations/woods/allExtracts.json": {
+      "bytes": 10047,
+      "sha256": "26f7a549388a911ccb5616aba38a32965d3679e63c880a543139f08515bbcc26"
+    },
+    "locations/woods/base.json": {
+      "bytes": 273876,
+      "sha256": "cbe9d60169e9545ad327fd48eab1bada9128488eecaa4918a3a0537b9da794d9"
+    },
+    "locations/woods/looseLoot.json": {
+      "bytes": 16779077,
+      "sha256": "dfd89ca59862f011db32f027804f49f2ad20a40106c492ddba0a7883606c489d"
+    },
+    "locations/woods/staticAmmo.json": {
+      "bytes": 12548,
+      "sha256": "19dcb37159b3c9be590b27514f203796caf78403403ece3aa4e1a726db323b38"
+    },
+    "locations/woods/staticContainers.json": {
+      "bytes": 191375,
+      "sha256": "2eef3c09c0452c4573fb755139971395df21a131254f9f660a9d5d879b50d96a"
+    },
+    "locations/woods/staticLoot.json": {
+      "bytes": 858176,
+      "sha256": "6973685ffc961d7f46fbd8d6fc2ac95dcf2204dd352704fabbf9430807ae1084"
+    },
+    "locations/woods/statics.json": {
+      "bytes": 35550,
+      "sha256": "a3018e2d9f05e19cc4d93460569e568e1b7e0e2b0acc65d282b124e3eb99e703"
+    },
+    "templates/handbook.json": {
+      "bytes": 672123,
+      "sha256": "a801b1f1dcbd6929b3feb44589007dc099ab35833a2fb912d9da59fdcb33901f"
+    },
+    "templates/items.json": {
+      "bytes": 29842715,
+      "sha256": "8b9f17f621f6e7152a46f3d7c57b710b973e5da5eca00c384ed49394dcd0624a"
+    },
+    "templates/quests.json": {
+      "bytes": 33889229,
+      "sha256": "b0f430ba592508cb3f9d8f2191ffc980b94cd497f36770502bb7957b0b969ea8"
     }
   },
   "eftVersion": "1.3.5.1.48982",
   "eftBuild": 48982,
   "version": "5.0.0-dev",
-  "commit": "c8853294ab9e10d014e13cdadb0e8d7373ec990c"
+  "commit": "22e66134dd488ec82392252027194b689aba985f"
 }

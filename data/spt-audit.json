@@ -1,17 +1,17 @@
 {
   "source": "5.0.0-dev",
-  "commit": "c8853294ab9e10d014e13cdadb0e8d7373ec990c",
+  "commit": "22e66134dd488ec82392252027194b689aba985f",
   "eftVersion": "1.3.5.1.48982",
   "files": 141,
   "items": 6060,
   "quests": 835,
   "maps": {
     "bigmap": {
-      "loose": 1590,
+      "loose": 1591,
       "forced": 90
     },
     "factory4_day": {
-      "loose": 546,
+      "loose": 549,
       "forced": 22
     },
     "factory4_night": {
@@ -19,7 +19,7 @@
       "forced": 22
     },
     "factory_event": {
-      "loose": 474,
+      "loose": 476,
       "forced": 0
     },
     "icebreaker": {
@@ -27,7 +27,7 @@
       "forced": 16
     },
     "interchange": {
-      "loose": 3968,
+      "loose": 3973,
       "forced": 48
     },
     "laboratory": {
@@ -39,7 +39,7 @@
       "forced": 59
     },
     "laboratory_event": {
-      "loose": 1678,
+      "loose": 1681,
       "forced": 6
     },
     "labyrinth": {
@@ -51,7 +51,7 @@
       "forced": 48
     },
     "rezervbase": {
-      "loose": 3738,
+      "loose": 3741,
       "forced": 52
     },
     "sandbox": {
@@ -59,7 +59,7 @@
       "forced": 18
     },
     "sandbox_high": {
-      "loose": 1412,
+      "loose": 1413,
       "forced": 24
     },
     "sandbox_start": {
@@ -67,11 +67,11 @@
       "forced": 94
     },
     "shoreline": {
-      "loose": 2571,
+      "loose": 2575,
       "forced": 84
     },
     "tarkovstreets": {
-      "loose": 8202,
+      "loose": 8206,
       "forced": 110
     },
     "terminal": {

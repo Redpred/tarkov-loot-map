@@ -24,6 +24,43 @@ export function forcedCapPlan(points,limits,staticLimited=new Set()){
 export function weightedIndex(weights,rng){const total=weights.reduce((s,x)=>s+positive(x),0);if(!total)return-1;let value=rng()*total;for(let i=0;i<weights.length;i++){value-=positive(weights[i]);if(value<0)return i;}return weights.length-1;}
 export function normalized(rows,key='weight'){const total=rows.reduce((s,r)=>s+positive(r[key]),0);return total?rows.filter(r=>positive(r[key])).map(r=>({...r,weight:r[key]/total})):[];}
 
+// Each container has an independent exponential clock with its weight as rate.
+// Conditional on its clock, count the other clocks that rang first. A uniform
+// group size in [min,max] includes this container when the size exceeds its rank.
+export function distinctContainerProbabilities(weights,min,max){
+  if(!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<min)return weights.map(()=>null);
+  const pool=weights.filter(positive),n=pool.length,byWeight=new Map();
+  const inclusion=earlier=>Math.max(0,max-Math.max(min,earlier+1)+1)/(max-min+1);
+  for(const weight of new Set(pool)){
+    if(min>=n||max===0){byWeight.set(weight,inclusion(n-1));continue;}
+    const others=pool.slice();others.splice(others.indexOf(weight),1);
+    const dist=new Float64Array(Math.min(n,max));
+    // Integrate in log time for rare weights. The two omitted tails have
+    // combined mass below 2e-14. Only ranks below max can contribute.
+    const step=1/16;
+    let sum=0;
+    for(let x=-40;x<=4;x+=step){
+      const t=Math.exp(x);
+      dist.fill(0);dist[0]=1;
+      let last=0;
+      for(const other of others){
+        const p=-Math.expm1(-t*other/weight);
+        last=Math.min(last+1,dist.length-1);
+        for(let i=last;i>0;i--)dist[i]=dist[i]*(1-p)+dist[i-1]*p;
+        dist[0]*=1-p;
+      }
+      let chance=0;
+      for(let i=0;i<dist.length;i++)chance+=dist[i]*inclusion(i);
+      sum+=chance*t*Math.exp(-t);
+    }
+    byWeight.set(weight,Math.min(1,sum*step));
+  }
+  // Once all positive weights are exhausted the generator takes remaining
+  // zero-weight entries in source order.
+  let rank=n;
+  return weights.map(w=>positive(w)?byWeight.get(w):inclusion(rank++));
+}
+
 export function groupedContainerProbability(weight,weights,min,max){
   if(!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<min)return null;
   const total=weights.reduce((s,w)=>s+positive(w),0);

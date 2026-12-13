@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "status": "prepared",
-  "packagePath": "data/tasks/20261208-c885329",
-  "manifestPath": "data/tasks/20261208-c885329/manifest.json",
-  "manifestSha256": "b0a2e662f700ce03cd877cff5852f5dd57cf611d7ba64e37d458c363a08614b8",
-  "sptCommit": "c8853294ab9e10d014e13cdadb0e8d7373ec990c",
+  "packagePath": "data/tasks/20261213-22e6613",
+  "manifestPath": "data/tasks/20261213-22e6613/manifest.json",
+  "manifestSha256": "366102c09a1e9409c6cd657cfe3d6e185ec051d53c41ee83e38c8b9da0333ea7",
+  "sptCommit": "22e66134dd488ec82392252027194b689aba985f",
   "eftBuild": 48982
 }

@@ -4,8 +4,17 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 
 const require = createRequire(new URL('../../desktop/package.json', import.meta.url));
+
+test('desktop staging and packaging scripts parse before running a build', () => {
+  for (const name of ['desktop-stage', 'desktop-offline', 'desktop-verify-package']) {
+    const file = fileURLToPath(new URL('../' + name + '.mjs', import.meta.url));
+    execFileSync(process.execPath, ['--check', file], {windowsHide: true});
+  }
+});
 
 async function fixture(t) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'map-build-deps-'));

@@ -45,7 +45,7 @@ function createWindow() {
     if (width < 892 || height < 632) throw Error('副屏工作区太小，验证保持隐藏');
     placement = {x: x + 16, y: y + 16, width: Math.min(1440, width - 32), height: Math.min(940, height - 32)};
   }
-  const win = new BrowserWindow({width: 1440, height: 940, minWidth: 860, minHeight: 600, ...placement, title: '塔科夫物资地图', backgroundColor: '#11130f', show: false, focusable: testWindowMode !== 'hidden', icon: path.join(root, 'site/app-icon-512.png'), titleBarStyle: 'hidden', titleBarOverlay: {color: '#11130f', symbolColor: '#c7cbb8', height: 40},
+  const win = new BrowserWindow({width: 1440, height: 940, minWidth: 860, minHeight: 600, ...placement, title: '塔科夫物资地图', backgroundColor: '#10151b', show: false, focusable: testWindowMode !== 'hidden', icon: path.join(root, 'site/app-icon-512.png'), titleBarStyle: 'hidden', titleBarOverlay: {color: '#10151b', symbolColor: '#ccd6e0', height: 40},
     webPreferences: {preload: path.join(import.meta.dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false, spellcheck: false, backgroundThrottling: testWindowMode !== 'hidden'}});
   win.once('ready-to-show', () => { if (testWindowMode === 'hidden') return; if (secondaryWindow) win.showInactive(); else win.show(); });
   win.webContents.setWindowOpenHandler(({url}) => { openExternal(url); return {action: 'deny'}; });

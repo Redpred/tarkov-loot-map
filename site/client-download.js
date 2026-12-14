@@ -13,7 +13,7 @@ if (downloadLink && /^https?:$/.test(location.protocol) && typeof HTMLDialogElem
     </div>
     <div class="client-download-options">
       <a data-quark target="_blank" rel="noopener noreferrer">打开夸克网盘文件夹</a>
-      <a href="https://github.com/Redpred/tarkov-loot-map/releases/tag/desktop-v1.4.0-alpha.23" target="_blank" rel="noopener noreferrer">GitHub Release 下载</a>
+      <a href="https://github.com/Redpred/tarkov-loot-map/releases/tag/desktop-v1.4.0-alpha.24" target="_blank" rel="noopener noreferrer">GitHub Release 下载</a>
     </div>`;
   dialog.querySelector('[data-quark]').href = downloadLink.href;
 

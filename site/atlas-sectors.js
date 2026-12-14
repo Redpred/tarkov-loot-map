@@ -55,12 +55,16 @@ export async function* texturedGroupBatches(detail,buffer,library,spatial=null,{
   });
   const ids=[...byMaterial.keys()];
   const unavailable=new Map();let firstError;
-  for(let offset=0;offset<ids.length;offset+=batchSize){
+  // Keep the first visible batch small. Amortize later status updates,
+  // mesh setup and timer yields when many materials are involved.
+  for(let offset=0;offset<ids.length;){
+    const count=offset===0?batchSize:Math.min(batchSize*4,32);
     await waitUntilActive();
     signal?.throwIfAborted();
-    const materials=await library.acquire(ids.slice(offset,offset+batchSize),progress,signal,{
+    const materials=await library.acquire(ids.slice(offset,offset+count),progress,signal,{
       unavailable,onUnavailable:error=>{firstError??=error;}
     });
+    offset+=count;
     const materialIds=[...materials.keys()];
     if(!materialIds.length)continue;
     let groups;

@@ -1,8 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {gunzipSync} from 'node:zlib';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {runtimePackages, stageRuntimePackages} from './lib/desktop-runtime-dependencies.mjs';
+import {shardCount} from '../site/loot-search-data.js';
+import {ATLAS_MAPS} from '../site/atlas-maps.js';
 import {verifyProjectAssets} from './lib/project-assets.mjs';
 import {compactDesktopFloorLayout, desktopFloorAssets, desktopFloorRoot} from './lib/desktop-floor-assets.mjs';
 const compactFloors = process.env.TARKOV_DESKTOP_FLOORS === 'compact';
@@ -27,7 +30,30 @@ for (const name of ['map-cache-plan.mjs', 'market-prices.mjs']) files.push('scri
 for (const name of ['desktop-shell.js', 'desktop-shell.css', 'desktop-updates.js', 'atlas-screenshot-directory.js', 'filing-footer.js', 'images/police-filing.png']) if (!files.includes('site/' + name)) files.push('site/' + name);
 files.push('THIRD_PARTY_NOTICES.txt', 'data/spt/5.0.0-1ee2b75/LICENSE.txt', 'data/tasks/20261013-901f569/raw/spt/LICENSE');
 files.push('LICENSE', 'NOTICE', 'desktop/runtime-NOTICES.txt');
-files.push('site/task-asset-url.js', 'site/task-access-data.js', 'site/atlas-map-entry.js', 'site/atlas-resource-request.js', 'site/atlas-map-diagnostics.js', 'site/atlas-measurement.js');
+files.push('site/task-asset-url.js', 'site/task-access-data.js', 'site/atlas-map-entry.js', 'site/atlas-resource-request.js', 'site/atlas-map-diagnostics.js', 'site/atlas-measurement.js', 'site/atlas-fixed-keys.js', 'site/skyline.webp');
+files.push('site/atlas-compact.js');
+const compactPath='site/data/fast/manifest.json';
+const compact=await fs.readFile(path.join(root,compactPath),'utf8').then(JSON.parse).catch(error=>{
+  if(error.code!=='ENOENT')throw error;
+});
+if(compact){
+  files.push(compactPath);
+  for(const id of Object.keys(ATLAS_MAPS)){
+    const info=compact.maps[id];
+    if(compact.version!==1||!/^[a-f0-9]{64}$/.test(info.sha256)||info.file!=='data/fast/'+info.sha256+'.json')throw Error('Invalid compact map: '+id);
+    for(const [name,hash] of Object.entries({...info.inputs,[info.file]:info.sha256})){
+      if(!/^(data|images)\/[a-z0-9_./-]+$/i.test(name)||name.includes('..')||
+        createHash('sha256').update(await fs.readFile(path.join(root,'site',name))).digest('hex')!==hash)throw Error('Rebuild compact maps: '+name);
+    }
+    const packed=await fs.readFile(path.join(root,'site',info.file+'.gz'));
+    if(createHash('sha256').update(gunzipSync(packed)).digest('hex')!==info.sha256)throw Error('Corrupt compact map: '+id);
+    files.push('site/'+info.file+'.gz');
+  }
+}
+files.push('site/atlas-floor-lookup.js','site/home-loot-search.js','site/loot-search-data.js');
+for(const name of ['catalog',...Object.keys(ATLAS_MAPS),...Array.from({length:shardCount},(_,i)=>'items-'+i)]){
+  files.push('site/data/loot-search/'+name+'.json');
+}
 const floors=JSON.parse(await fs.readFile(path.join(root,'site/images/factory-floors/tiles.json'),'utf8'));
 files.push('site/atlas-model-editor.js','site/atlas-model-cuts.js','site/atlas-volume-handles.js','site/atlas-volume-bake.js','site/atlas-volume-worker.js','site/atlas-model-versions.js','desktop/model-versions.mjs');
 for(const [floor,levels] of Object.entries(floors.tiles))

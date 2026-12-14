@@ -1,3 +1,4 @@
+import {icon as uiIcon} from './ui-icons.js';
 import {accessLabels,preparationGroups} from './task-preparation.js';
 import {createMapMarketSession} from './atlas-map-market.js';
 import {marketMoney,marketTime,itemPriceDisplay} from './atlas-market-client.js';
@@ -51,7 +52,8 @@ export function createPreparationView({store,openDetail,setView,opened,rememberG
   function optionItem(id){
     const item=catalogue.items[id]||{},node=make('div','prep-option-item'),info=make('div','prep-item');
     const icon=make('span','prep-item-icon'),photo=image(item.icon||assets.items?.[id]?.file,'');
-    if(photo)icon.append(photo);else icon.append(make('span','','◇'));
+    icon.innerHTML=uiIcon('box');
+    if(photo)icon.append(photo);
     info.append(icon,make('strong','',item.name||item.en||'物品名称待补齐'));node.append(info,priceCell(id,item));return node;
   }
   function rowNode(row){
@@ -98,14 +100,24 @@ export function createPreparationView({store,openDetail,setView,opened,rememberG
     render({target,catalog,assetManifest,traderId,search}){
       active=true;catalogue=catalog;assets=assetManifest;host=target;
       const groups=preparationGroups(catalog,store.getState(),{traderId,search});
-      const intro=make('div','prep-intro');intro.append(make('p','','已选任务的未完成目标；放置物品合计数量，装备可复用。跨地图的同一目标可择图完成。'));
-      const tools=make('div','prep-market-status');status=make('span');status.setAttribute('role','status');retry=make('button','','刷新价格');retry.type='button';retry.onclick=()=>session.load(getGameMode(),{reload:true});tools.append(status,retry);intro.append(tools);
-      intro.append(make('p','prep-footnote','价格为单件最近采样。最低商人报价可能需要等级或任务解锁，不含以物易物。'));host.append(intro);
       if(!groups.length){
+        active=false;
         const empty=make('div','empty-state'),selected=store.getState().selected.length;
-        empty.append(make('p','',selected?(search||traderId?'没有符合筛选的准备物品':'当前已选任务的未完成目标中，没有明确的携带或装备要求。'):'先在任务总览中勾选任务，即可生成战前准备清单。'));
+        empty.append(make('p','',selected?(search||traderId?'没有符合筛选的准备物品':'已选任务暂无需准备的物品'):'尚未选择任务'));
         const button=make('button','primary',selected?'查看我的任务':'前往任务总览');button.type='button';button.onclick=()=>setView(selected?'mine':'overview');empty.append(button);host.append(empty);
+        return 0;
       }
+      const intro=make('div','prep-intro');
+      const tools=make('div','prep-market-status');
+      status=make('span');status.setAttribute('role','status');
+      retry=make('button','','刷新价格');retry.type='button';
+      retry.onclick=()=>session.load(getGameMode(),{reload:true});
+      tools.append(status,retry);
+      const help=make('details','prep-footnote');
+      help.append(make('summary','','清单与报价规则'),
+        make('p','','只统计未完成目标。放置物品合计数量，装备可复用。跨地图的同一目标可择图完成。'),
+        make('p','','显示最近采样的单件价格。最低商人报价可能需要等级或任务解锁，不含以物易物。'));
+      intro.append(tools,help);host.append(intro);
       for(const group of groups){
         const details=make('details','task-group prep-group'),key=`preparation:${traderId}:${group.id}`;
         let open=opened.get(key)??true;details.dataset.groupKey=key;details.open=open;

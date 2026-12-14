@@ -3,6 +3,8 @@ import {readMapResource} from './atlas-resource-request.js';
 import {createItemIndex} from './atlas-item-index.js';
 import {restoreTaskMapIndex} from './task-map-index.js';
 
+import {restoreCandidates} from './atlas-compact.js';
+
 export const RUNTIME_VERSION = 1;
 export function runtimeInputs(map) {
   return [map.data,`data/${map.id}-pois.json`,`data/tasks/maps/${map.id}.json`,
@@ -17,7 +19,7 @@ export function mergeMapData(loot,poi,quests) {
 }
 export async function readPreparedJson(info,identity,{fetcher=fetch,cache=resourceCache,signal}={}) {
   signal?.throwIfAborted();
-  if(!info||!/^data\/runtime\/[a-f0-9]{64}\.json$/.test(info.file)||!info.file.includes(info.sha256))throw new Error('预计算资源地址无效');
+  if(!info||!/^data\/(runtime|fast)\/[a-f0-9]{64}\.json$/.test(info.file)||!/^[a-f0-9]{64}$/.test(info.sha256)||!info.file.endsWith('/'+info.sha256+'.json'))throw new Error('预计算资源地址无效');
   const ticket=cache.ticket(identity);
   async function parse(blob) {
     signal?.throwIfAborted();
@@ -27,13 +29,19 @@ export async function readPreparedJson(info,identity,{fetcher=fetch,cache=resour
     signal?.throwIfAborted();
     return JSON.parse(new TextDecoder().decode(bytes));
   }
-  const stored=await cache.get(identity,info.sha256);
+  const persist=globalThis.location?.protocol!=='tarkov:';
+  const stored=persist&&await cache.get(identity,info.sha256);
   if(stored){try{return await parse(stored);}catch{signal?.throwIfAborted();await cache.remove(identity,info.sha256);}}
   signal?.throwIfAborted();
-  const blob=await readMapResource(info.file,'预计算资源读取',response=>response.blob(),{fetcher,signal,timeout:8000,retries:0});
+  // A slow connection can take longer than eight seconds for a whole map.
+  // Avoid abandoning a healthy transfer to download the larger fallback.
+  const wholeMap=identity.startsWith('runtime:map:');
+  const blob=await readMapResource(info.file,'预计算资源读取',response=>response.blob(),{
+    fetcher,signal,timeout:wholeMap?45000:8000,retries:0
+  });
   const value=await parse(blob);
   // Disk writes are useful for the next visit, but must not hold up the scene.
-  void cache.put(identity,info.sha256,blob,ticket).catch(()=>{});
+  if(persist)void cache.put(identity,info.sha256,blob,ticket).catch(()=>{});
   return value;
 }
 export async function loadRuntimeDescriptor(mapId,{fetcher=fetch}={}) {
@@ -46,13 +54,21 @@ export async function loadRuntimeDescriptor(mapId,{fetcher=fetch}={}) {
 }
 export async function loadPreparedMap(mapId,descriptor,options) {
   try {
-    if(!descriptor?.map)return null;
-    const value=await readPreparedJson(descriptor.map,`runtime:map:${mapId}`,options);
+    const info=descriptor?.fast||descriptor?.map;
+    if(!info)return null;
+    const value=await readPreparedJson(info,`runtime:map:${mapId}`,options);
     if(value.version!==RUNTIME_VERSION||value.mapId!==mapId)throw new Error('地图预计算版本不符');
+    if(descriptor.fast){
+      if(value.compact?.version!==1)throw Error('压缩地图版本不符');
+      restoreCandidates(value.loot,value.compact.dictionary);
+    }
     const data=mergeMapData(value.loot,value.poi,value.quests);
     const itemIndex=createItemIndex(data,value.itemIndex),taskIndex=restoreTaskMapIndex(value.taskIndex,data,mapId);
-    return {data,regions:value.regions,itemIndex,taskIndex};
-  }catch{return null;}
+    return {data,regions:value.regions,itemIndex,taskIndex,fields:value.compact?.fields,images:value.compact?.images};
+  }catch{
+    if(descriptor?.fast&&descriptor.map&&!options?.signal?.aborted)return loadPreparedMap(mapId,{map:descriptor.map},options);
+    return null;
+  }
 }
 export async function loadPreparedSpatial(mapId,key,manifest,descriptor,options) {
   try {

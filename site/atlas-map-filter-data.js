@@ -23,21 +23,28 @@ export function createLootMatcher({data,index,types,query='',selection={},priceI
   };
 }
 
-export function filterMapPoints(points,{low=-Infinity,high=Infinity,loot,auxiliary,heightTest=pointIntersectsHeight}){
+export function filterMapPoints(points,{low=-Infinity,high=Infinity,loot,auxiliary,heightTest=pointIntersectsHeight,floorOf,floorId}){
+  // In 2D, aggregate all floors once while only drawing/exporting the active one.
+  const floorCounts=floorOf?new Map():null;
   const visible=[],lootIds=new Set(),auxIds=new Set();let overlap=0;
   for(const point of points){
-    if(!point.position||point.outsideClientEnvelope||!heightTest(point,low,high))continue;
+    if(!point.position||point.outsideClientEnvelope||(!floorOf&&!heightTest(point,low,high)))continue;
     const isLoot=loot(point),isAux=auxiliary(point);
+    if(floorOf&&(isLoot||isAux)){
+      const floor=floorOf(point.position);
+      floorCounts.set(floor,(floorCounts.get(floor)||0)+1);
+      if(floor!==floorId)continue;
+    }
     if(isLoot)lootIds.add(point.id);
     // Counts partition the visible union; one actual point is rendered once.
     if(isAux&&!isLoot)auxIds.add(point.id);if(isLoot&&isAux)overlap++;
     if(isLoot||isAux)visible.push(point);
   }
-  return {visible,lootIds,auxIds,overlap};
+  return {visible,lootIds,auxIds,overlap,floorCounts};
 }
 
-export function filterModePoints(points,{mode,pointMatch,valueMatch,low,high,heightTest}){
-  return filterMapPoints(points,{low,high,heightTest,
+export function filterModePoints(points,{mode,pointMatch,valueMatch,low,high,heightTest,floorOf,floorId}){
+  return filterMapPoints(points,{low,high,heightTest,floorOf,floorId,
     loot:p=>mode==='value'?valueMatch(p):p.kind!=='poi'&&pointMatch(p),
     auxiliary:p=>mode!=='value'&&p.kind==='poi'&&pointMatch(p)});
 }

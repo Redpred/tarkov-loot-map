@@ -1,3 +1,4 @@
+import {icon} from './ui-icons.js';
 import {performancePresets} from './atlas-performance.js';
 import {createCacheSettings} from './atlas-cache-settings.js';
 import {createScenerySettings} from './atlas-texture-settings.js';
@@ -18,6 +19,7 @@ export function validateViewSettings(value={}){
   for(const key of ['showClusterCounts','showDecals','retain'])if(typeof value[key]==='boolean')out[key]=value[key];
   return out;
 }
+const tabIcon={quality:'settings',markers:'pin',navigation:'focus',resources:'disk',updates:'reset'};
 const baseSettingsTabs=[
   ['quality','画质与性能'],
   ['markers','图标与名称'],
@@ -101,9 +103,9 @@ export function createViewSettingsUI({map,settings,onChange,onPick,onFocus,onPau
   dialog.className='view-dialog';
   dialog.id='viewSettings';
   dialog.setAttribute('aria-labelledby','viewSettingsTitle');
-  dialog.innerHTML=`<div class="view-dialog-head"><h2 id="viewSettingsTitle">地图设置</h2><button id="closeViewSettings" type="button" aria-label="关闭设置" autofocus>关闭</button></div>
+  dialog.innerHTML=`<div class="view-dialog-head"><h2 id="viewSettingsTitle">地图设置</h2><button id="closeViewSettings" type="button" aria-label="关闭设置" autofocus>×</button></div>
     <div class="settings-tabs${updateBridge?' settings-tabs-desktop':''}" role="tablist" aria-label="设置分类">
-      ${settingsTabs.map(([id,label])=>`<button id="settings-tab-${id}" type="button" role="tab" aria-controls="settings-${id}">${home&&id==='markers'?'地图图标':label}</button>`).join('')}
+      ${settingsTabs.map(([id,label])=>`<button id="settings-tab-${id}" type="button" role="tab" aria-controls="settings-${id}">${icon(tabIcon[id])}${home&&id==='markers'?'地图图标':label}</button>`).join('')}
     </div>
     <div class="settings-body">
       <div id="settings-quality" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-quality">
@@ -170,11 +172,15 @@ export function createViewSettingsUI({map,settings,onChange,onPick,onFocus,onPau
       </div>
       ${updateBridge?'<div id="settings-updates" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-updates" hidden></div>':''}
     </div>
-    <div class="settings-footer"><p id="homeSettingsNotice" class="hint" ${home?'role="status"':''}>${home?'首页视图设置适用于所有地图。':'视图设置自动保存。'}</p><button id="resetViewPreferences" type="button">恢复默认视图设置</button></div>`;
+    <div class="settings-footer"><p id="homeSettingsNotice" class="hint" ${home?'role="status"':''}>${home?'应用到所有地图':'自动保存'}</p><button id="resetViewPreferences" type="button">恢复默认</button></div>`;
   document.body.append(dialog);
   const $=id=>dialog.querySelector('#'+id);
   const body=dialog.querySelector('.settings-body');
   const tabs=dialog.querySelector('.settings-tabs');
+  const stacked=matchMedia('(max-width:680px),(max-height:510px)');
+  const syncOrientation=()=>tabs.setAttribute('aria-orientation',stacked.matches?'horizontal':'vertical');
+  stacked.addEventListener('change',syncOrientation);
+  syncOrientation();
   const footer=dialog.querySelector('.settings-footer');
   if(updateBridge)createDesktopUpdateSettings($('settings-updates'),updateBridge);
   const cacheSettings=createCacheSettings(dialog,map);
@@ -205,10 +211,10 @@ export function createViewSettingsUI({map,settings,onChange,onPick,onFocus,onPau
   for(const [i,[id]] of settingsTabs.entries())$('settings-tab-'+id).onclick=()=>selectTab(i);
   tabs.onkeydown=event=>{
     const at=[...tabs.children].indexOf(event.target);
-    if(at<0||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    if(at<0||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
     event.preventDefault();
     const length=settingsTabs.length;
-    const next=event.key==='Home'?0:event.key==='End'?length-1:(at+(event.key==='ArrowRight'?1:-1)+length)%length;
+    const next=event.key==='Home'?0:event.key==='End'?length-1:(at+(['ArrowRight','ArrowDown'].includes(event.key)?1:-1)+length)%length;
     selectTab(next);
     tabs.children[next].focus();
   };

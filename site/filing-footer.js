@@ -1,5 +1,8 @@
+import {icon} from './ui-icons.js';
 import './about.js';
 import './client-download.js';
+
+for (const glyph of document.querySelectorAll('i[data-icon]')) glyph.outerHTML=icon(glyph.dataset.icon);
 
 // Record and emblem supplied by the maintainer. Derived deployments must use
 // their own filing information; this is not a live verification of approval.

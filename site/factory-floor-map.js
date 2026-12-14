@@ -1,3 +1,5 @@
+import {decodeFloorFields} from './atlas-compact.js';
+import {floorLookup} from './atlas-floor-lookup.js';
 import * as THREE from 'three';
 import {createFloorContext} from './floor-context.js';
 import {createFloorTiles} from './factory-floor-tiles.js';
@@ -31,33 +33,48 @@ function pixels(image, width, height, channel) {
   const rgba = context.getImageData(0, 0, width, height).data;
   const result = new Uint8Array(width * height);
   for (let i=0; i<result.length; i++) result[i] = rgba[i*4+channel];
+  canvas.width=canvas.height=0;
   return result;
 }
 
-export async function createFactoryFloorMap(reg, scene, renderer, invalidate, directory='images/factory-floors/') {
+export async function createFactoryFloorMap(reg, scene, renderer, invalidate, directory='images/factory-floors/',{fields,initialFloor}={}) {
   const {xmin, xmax, zmin, zmax} = reg;
   const floors=reg.floors||factoryFloors;
   const image=(file,signal)=>readImage(directory+file,signal);
-  const [layers,layout]=await Promise.all([
-    Promise.all((reg.floors?floors.map(f=>f.id+'-height.png'):['support.png','ceiling.png']).map(f=>image(f))),
+  // The continuous 3D cut no longer samples the floor images. Only the
+  // exact support codes are needed for 2D point filtering and picking.
+  async function readSupports(){
+    fields=await fields;
+    if(fields){
+      try{return await decodeFloorFields(fields,reg.floors);}
+      catch(error){console.warn('楼层索引不可用，改读原始高度图',error);}
+    }
+    if(!reg.floors){
+      const support=await image('support.png');
+      return {w:support.width/2,h:support.height/2,samples:pixels(support,support.width,support.height,0)};
+    }
+    const heights=await Promise.all(floors.map(async floor=>{
+      const layer=await image(floor.id+'-height.png');
+      const canvas=document.createElement('canvas');
+      const w=canvas.width=layer.width,h=canvas.height=layer.height;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(layer,0,0);
+      const rgba=ctx.getImageData(0,0,w,h).data;
+      canvas.width=canvas.height=0;
+      const codes=new Uint16Array(w*h);
+      for(let i=0;i<codes.length;i++)codes[i]=rgba[i*4]*256+rgba[i*4+1];
+      return {w,h,codes};
+    }));
+    return {w:heights[0].w,h:heights[0].h,heights:heights.map(layer=>layer.codes)};
+  }
+  let controller=initialFloor?new AbortController():null;
+  const firstImage=initialFloor?image(initialFloor+'.webp',controller.signal):null;
+  firstImage?.catch(()=>{});
+  const [{w,h,samples,heights},layout]=await Promise.all([
+    readSupports(),
     fetch(directory+'tiles.json').then(r=>{if(!r.ok)throw Error('楼层图块目录读取失败');return r.json();})
   ]);
   const tiles=createFloorTiles(reg,layout,scene,invalidate,directory+'tiles/');
-  const [support,ceiling]=layers;
-  const w=reg.floors?support.width:support.width/2,h=reg.floors?support.height:support.height/2;
-  const roofs=reg.floors?null:pixels(ceiling,w,h,0);
-  const samples=reg.floors?null:pixels(support,w*2,h*2,0);
-  const clearance=[];
-  const heights=reg.floors?layers.map(layer=>{
-    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-    const ctx=canvas.getContext('2d');ctx.drawImage(layer,0,0);
-    const data=ctx.getImageData(0,0,w,h).data;
-    const codes=new Uint16Array(w*h);
-    const blue=new Uint8Array(w*h);
-    for(let i=0;i<codes.length;i++){codes[i]=data[4*i]*256+data[4*i+1];blue[i]=data[4*i+2];}
-    clearance.push(blue);
-    return codes;
-  }):null;
   const geometry = new THREE.PlaneGeometry(xmax-xmin, zmax-zmin);
   geometry.rotateX(-Math.PI/2);
   const material = new THREE.MeshBasicMaterial({transparent:true, depthWrite:false});
@@ -68,51 +85,26 @@ export async function createFactoryFloorMap(reg, scene, renderer, invalidate, di
   plane.visible = false;
   scene.add(plane);
   const context=createFloorContext(reg,layout,floors,plane,scene,directory,invalidate);
-  let controller, coverage, loaded, enabled=false, revision=0, warmTimer;
+  let coverage, loaded, enabled=false, revision=0;
   const overviews=new Map();
 
-  function pixel(x, z) {
-    const col = Math.floor((x-xmin)/(xmax-xmin)*w);
-    const row = Math.floor((zmax-z)/(zmax-zmin)*h);
-    return col>=0 && row>=0 && col<w && row<h ? row*w+col : -1;
-  }
-  function elevation(index, p) {
-    if (p<0) return null;
-    if(heights){const code=heights[index]?.[p];return code?reg.heightOrigin+(code-1)*.05:null;}
-    const row = Math.floor(p/w) + Math.floor(index/2)*h;
-    const n = samples[row*w*2 + (index%2)*w + p%w];
-    return n ? n/10-8 : null;
-  }
-  function floorAt({x,y,z}) {
-    const p=pixel(x,z);
-    // Loot may sit on shelves. Choose the highest support below its feet,
-    // allowing a small tolerance for source coordinates embedded in a slab.
-    let candidate, best=-Infinity,nearest='first',distance=Infinity;
-    for (let i=0;i<floors.length;i++) {
-      const level=elevation(i,p);
-      if(level===null)continue;
-      if(Math.abs(y-level)<distance){nearest=floors[i].id;distance=Math.abs(y-level);}
-      if(level<=y+.7 && level>best){candidate=floors[i].id;best=level;}
-    }
-    return candidate || nearest;
-  }
+  const {pixel,elevation,floorAt}=floorLookup(reg,floors,w,h,heights,samples);
   function clear() {
-    revision++;clearTimeout(warmTimer);controller?.abort();controller=null;
+    revision++;controller?.abort();controller=null;
     context.clear();tiles.clear();material.map=null;coverage=null;loaded=null;enabled=false;plane.visible=false;
     for(const entry of overviews.values())entry.texture?.dispose();
     overviews.clear();
   }
-  function prepare(id,signal){
+  function prepare(id,signal,pendingImage){
     if(overviews.has(id))return overviews.get(id).ready;
     const entry={};
     overviews.set(id,entry);
-    entry.ready=image(id+'.webp',signal).then(image=>{
+    entry.ready=(pendingImage||image(id+'.webp',signal)).then(image=>{
       signal.throwIfAborted();
       if(image.width*(zmax-zmin)!==image.height*(xmax-xmin))throw Error('楼层图比例不匹配');
-      entry.coverage=pixels(image,w,h,3);
       const texture=new THREE.Texture(image);
       texture.name=id;texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;
-      entry.texture=texture;renderer.initTexture(texture);
+      entry.texture=texture;
       return entry;
     }).catch(error=>{
       if(overviews.get(id)===entry)overviews.delete(id);
@@ -120,10 +112,18 @@ export async function createFactoryFloorMap(reg, scene, renderer, invalidate, di
     });
     return entry.ready;
   }
-  function warmNext(signal){
-    if(signal.aborted)return;
-    const next=floors.find(f=>!overviews.has(f.id));
-    if(next)warmTimer=setTimeout(()=>{void prepare(next.id,signal).then(()=>warmNext(signal),()=>{});},50);
+  // Keep the active overview and at most one recently used floor. Lower
+  // floor compositing only needs decoded images, never extra GPU uploads.
+  function trim(){
+    let previous;
+    for(const [key,entry] of [...overviews].reverse()){
+      if(!entry.texture||key===loaded)continue;
+      if(!previous){previous=entry;continue;}
+      entry.texture.dispose();overviews.delete(key);
+    }
+  }
+  if(initialFloor){
+    void prepare(initialFloor,controller.signal,firstImage).catch(()=>{});
   }
   async function show(id,visible){
     const ticket=++revision;
@@ -133,32 +133,17 @@ export async function createFactoryFloorMap(reg, scene, renderer, invalidate, di
       const cached=overviews.get(id);
       const entry=cached?.texture?cached:await prepare(id,signal);
       if(ticket!==revision||signal.aborted)return false;
-      material.map=entry.texture;coverage=entry.coverage;loaded=id;
+      overviews.delete(id);overviews.set(id,entry);
+      material.map=entry.texture;coverage=entry.coverage??=pixels(entry.texture.image,w,h,3);loaded=id;
       enabled=visible();plane.visible=enabled;
       void context.select(id,entry.texture.image,prepare,signal).catch(error=>{
         if(!signal.aborted)console.warn('低层背景读取失败',error);
-      });
-      clearTimeout(warmTimer);warmNext(signal);invalidate();
+      }).finally(trim);
+      invalidate();
       return true;
     }catch(error){if(ticket!==revision||signal.aborted)return false;throw error;}
   }
-  function fieldTexture(image){
-    const texture=new THREE.Texture(image);
-    texture.magFilter=texture.minFilter=THREE.NearestFilter;
-    texture.generateMipmaps=false;texture.needsUpdate=true;
-    return texture;
-  }
-  const textures=reg.floors?layers.map(fieldTexture):null;
-  const uniforms=reg.floors?{mapFloorField:{value:textures[0]},mapHeightOrigin:{value:reg.heightOrigin},mapClearanceUnit:{value:reg.clearanceUnit||0},
-    floorOrigin:{value:new THREE.Vector2(xmin,zmin)},floorExtent:{value:new THREE.Vector2(xmax-xmin,zmax-zmin)},floorIndex:{value:-1},
-    mapGroundIndex:{value:floors.findIndex(f=>f.id==='first')}}:{floorAtlas:{value:fieldTexture(support)},firstCeiling:{value:fieldTexture(ceiling)},floorOrigin:{value:new THREE.Vector2(xmin,zmin)},
-    floorExtent:{value:new THREE.Vector2(xmax-xmin,zmax-zmin)},floorIndex:{value:-1}};
-  return {show, clear, floorAt, uniforms,maxDensity:layout.levels.at(-1).density,
-    setModelFloor(id){
-      const index=floors.findIndex(f=>f.id===id);
-      uniforms.floorIndex.value=index;
-      if(textures&&index>=0)uniforms.mapFloorField.value=textures[index];
-    },visibleBounds:layout.visibleBounds,
+  return {show,clear,floorAt,maxDensity:layout.levels.at(-1).density,visibleBounds:layout.visibleBounds,
     render(camera,physicalWidth){
       if(!loaded||!enabled)return;
       context.render(camera,physicalWidth);
@@ -166,7 +151,6 @@ export async function createFactoryFloorMap(reg, scene, renderer, invalidate, di
     },
     isWarm(id){return Boolean(overviews.get(id)?.texture);},
     get loaded(){return loaded;},
-    releaseModelTextures(){if(textures){for(const t of textures)t.dispose();}else{uniforms.floorAtlas.value.dispose();uniforms.firstCeiling.value.dispose();}},
     get image(){return context.minimap||material.map?.image;},
     minimap(heading,width,height){
       const t=minimapTransform({minX:xmin,maxX:xmax,minZ:zmin,maxZ:zmax},heading,width,height,3);
@@ -174,23 +158,6 @@ export async function createFactoryFloorMap(reg, scene, renderer, invalidate, di
       const {width:iw,height:ih}=material.map.image;
       return {...t,imageMatrix:[(right[0]-origin[0])/iw,(right[1]-origin[1])/iw,(bottom[0]-origin[0])/ih,(bottom[1]-origin[1])/ih,...origin],
         contains(x,y){const world=t.world(x,y);return pixel(world.x,world.z)>=0;}};
-    },
-    includesSurface(point,id){
-      const i=floors.findIndex(f=>f.id===id);
-      if(i<0)return true;
-      const p=pixel(point.x,-point.z),ground=floors[i].id==='first';
-      if(heights){
-        const y=elevation(i,p),blue=clearance[i][p];
-        const margin=reg.clearanceUnit?blue*reg.clearanceUnit:(ground&&!blue?4.2:2.65);
-        return y!==null&&point.y>=y-1.05&&point.y<=y+margin;
-      }
-      const level=elevation(i,p);
-      if(level===null&&!ground)return false;
-      const foot=level??0;
-      let top=foot+(i===0?1.45:ground?2.45:2.18);
-      if(ground&&roofs[p]===255)top=100;
-      else if(ground&&roofs[p]*.1-8>foot+1)top=Math.min(top,roofs[p]*.1-8-.32);
-      return point.y>=foot-(ground?1.45:.65)&&point.y<=top;
     },
     setVisible(value){enabled=value;plane.visible=Boolean(loaded)&&value;if(!value){tiles.hide();context.hide();}},
     surface(x,z){

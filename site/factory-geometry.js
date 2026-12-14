@@ -88,17 +88,23 @@ export async function loadFactoryGeometry(manifest,onProgress=()=>{},endpoint='a
           typeof chunk.data!=='string'||chunk.data.length!==Math.ceil(length/3)*4)
         throw mapLoadError('MODEL-CHUNK-FORMAT', '模型分块不完整，请刷新页面重试', {url});
       let bytes;
-      try{bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(chunk.data):atob(chunk.data);}
+      try{
+        if(typeof output.setFromBase64==='function'){
+          bytes=output.subarray(offset,offset+length);
+          const {read,written}=bytes.setFromBase64(chunk.data);
+          if(read!==chunk.data.length||written!==length)throw Error('Invalid chunk size');
+        }else bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(chunk.data):atob(chunk.data);
+      }
       catch(cause){throw mapLoadError('MODEL-CHUNK-BASE64', '模型分块编码无效', {url,cause});}
       if(bytes.length!==length)throw mapLoadError('MODEL-CHUNK-LENGTH', '模型分块长度不符，请刷新页面重试', {url});
       if(typeof bytes==='string')for(let i=0;i<length;i++)output[offset+i]=bytes.charCodeAt(i);
-      else output.set(bytes,offset);
+      else if(bytes.buffer!==output.buffer)output.set(bytes,offset);
       const decoded=output.subarray(offset,offset+length);
       cache.recordFetch?.(length);
       if(chunk.sha256){
         if(!/^[a-f0-9]{64}$/.test(chunk.sha256)||await sha256(decoded)!==chunk.sha256)throw mapLoadError('MODEL-CHUNK-HASH', '模型分块校验失败，请重试', {url});
         controller.signal.throwIfAborted();
-        await cache.put(partial,manifest.sha256,new Blob([chunk.sha256,decoded]),startTicket);
+        if(cache.enabled?.()!==false)await cache.put(partial,manifest.sha256,new Blob([chunk.sha256,decoded]),startTicket);
       }
       loaded+=length;onProgress(loaded,total,source==='local'?'cache':'network');
     }

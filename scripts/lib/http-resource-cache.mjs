@@ -2,13 +2,20 @@ import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 const zip = promisify(gzip);
 
-export function acceptsGzip(value = '') {
+function quality(value,encoding) {
   const encodings = String(value).split(',').map(part => {
     const [name, ...params] = part.trim().toLowerCase().split(';');
     const q = params.find(p => p.trim().startsWith('q='));
     return [name, q ? Number(q.trim().slice(2)) : 1];
   });
-  return (encodings.find(([name]) => name === 'gzip') || encodings.find(([name]) => name === '*') || ['', 0])[1] > 0;
+  return (encodings.find(([name]) => name === encoding) || encodings.find(([name]) => name === '*') || ['', 0])[1];
+}
+export function acceptsGzip(value = '') {
+  return quality(value,'gzip') > 0;
+}
+export function prefersBrotli(value = '') {
+  const br=quality(value,'br');
+  return br>0 && br>=quality(value,'gzip');
 }
 export function matchesEtag(value, etag) {
   return String(value || '').split(',').some(tag => tag.trim() === '*' || tag.trim().replace(/^W\//, '') === etag.replace(/^W\//, ''));

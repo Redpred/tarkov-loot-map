@@ -20,17 +20,17 @@ export function showResourceLocation({map,plan,recovery=false,message='',failure
     dialog.setAttribute('aria-label',recovery?'恢复本地资源访问':'选择资源保存位置');
     dialog.innerHTML=`<h2>${recovery?'恢复本地资源访问':'选择资源保存位置'}</h2>
       <p data-location-description></p><p data-location-size class="hint"></p>
-      <p class="hint">推荐选择一个本地位置。网站在其中创建 ${MANAGED_DIRECTORY} 专用子文件夹，按地图分类保存；以后先校验并读取已有文件，只补充缺失资源。</p>
-      <p class="hint">需要目录读写授权。不设网站容量上限，不自动删除文件。清理时可在设置中查看各地图的目录与占用，自行删除。</p>
+      <p class="hint" data-location-storage>授权读写后，地图会按需保存到 ${MANAGED_DIRECTORY} 子目录。无容量上限，文件需手动清理。</p>
       <p data-location-status role="status"></p>
-      <div class="resource-location-actions"><button type="button" data-location-client hidden>使用客户端资源目录</button><button type="button" data-location-choose>选择资源保存位置</button><button type="button" data-location-authorize hidden>重新授权并继续</button><button type="button" data-location-retry hidden>已处理，重试</button></div>
-      <details><summary>其他使用方式</summary><p class="hint">在线模式使用浏览器缓存；已有解压资源包可只读关联。之后可在设置中更改。</p>
-      <div class="resource-location-actions"><button type="button" data-location-online>使用在线模式</button><button type="button" data-location-manual>选择已解压资源包</button></div></details>
+      <div class="resource-location-actions"><button type="button" data-location-client hidden>使用客户端资源目录</button><button type="button" data-location-choose>选择资源保存位置</button><button type="button" data-location-authorize hidden>重新授权并继续</button><button type="button" data-location-retry hidden>已处理，重试</button>
+        <button type="button" data-location-online>在线使用（浏览器缓存）</button>
+        <button type="button" data-location-manual>关联只读资源包</button>
+      </div>
       <input type="file" webkitdirectory multiple hidden data-location-files>`;
     document.body.append(dialog);const $=selector=>dialog.querySelector(selector);let busy=false;
-    $('[data-location-description]').textContent=recovery?'资源读写已暂停。已保存的文件会保留，处理后可继续。':`${map?.name||'地图'}的资源将保存在哪里？`;
-    $('[data-location-size]').textContent=plan?`${cacheQualityText(plan.quality)} · 整图资源约 ${formatCacheBytes([...plan.geometry,...plan.texture].reduce((n,row)=>n+row[2],0))}。按需要逐步下载，不会一次下载全部地图。`:'';
-    $('[data-location-status]').textContent=message||(!supported()?'当前浏览器无法自动保存到自选目录，请使用下方兼容入口。':'');
+    $('[data-location-description]').textContent=recovery?'资源读写已暂停。已保存的文件会保留，处理后可继续。':`${map?.name||'地图'}`;
+    $('[data-location-size]').textContent=plan?`${cacheQualityText(plan.quality)} · 整图资源约 ${formatCacheBytes([...plan.geometry,...plan.texture].reduce((n,row)=>n+row[2],0))} · 按需下载`:'';
+    $('[data-location-status]').textContent=message||(!supported()?'当前浏览器无法自动保存到自选目录，可在线使用或关联已有资源包。':'');
     const copy=createMapDiagnosticCopy();
     dialog.querySelector('.resource-location-actions').append(copy.button);
     function showProblem(error){
@@ -39,7 +39,7 @@ export function showResourceLocation({map,plan,recovery=false,message='',failure
     }
     if(failure)showProblem(failure);
     $('[data-location-choose]').hidden=!supported();
-    if(!supported()||recovery)dialog.querySelector('details').open=true;
+    $('[data-location-storage]').hidden=!supported();
     const finish=()=>{dialog.close();dialog.remove();activePrompt=null;resolve();};
     async function action(fn){if(busy)return;busy=true;for(const b of dialog.querySelectorAll('button'))b.disabled=true;
       try{await fn();finish();}catch(error){if(error.name!=='AbortError')showProblem(directoryError(error));}
@@ -54,7 +54,7 @@ export function showResourceLocation({map,plan,recovery=false,message='',failure
     $('[data-location-online]').onclick=()=>action(()=>managedResources.setMode('online'));
     $('[data-location-manual]').onclick=()=>{if(globalThis.showDirectoryPicker)void action(async()=>{await localResources.choose();managedResources.setMode('manual');});else $('[data-location-files]').click();};
     $('[data-location-files]').onchange=event=>action(async()=>{await localResources.importFiles(event.target.files);managedResources.setMode('manual');});
-    dialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy){if(managedResources.client){$('[data-location-status]').textContent='请选择本地资源位置，或在其他使用方式中手动切换模式。';return;}managedResources.setMode('online');finish();}});
+    dialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy){if(managedResources.client){$('[data-location-status]').textContent='请选择本地资源位置，或切换模式。';return;}managedResources.setMode('online');finish();}});
     void managedResources.stats().then(info=>{$('[data-location-authorize]').hidden=!info.needsPermission||!info.name||!supported();});
     dialog.showModal();
   });return activePrompt;

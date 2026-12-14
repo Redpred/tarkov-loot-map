@@ -1,4 +1,4 @@
-.map-app .screenshot-tools{display:flex;align-items:center;border-left:1px solid #4a4c35;margin-left:3px;padding-left:3px}
+.map-app .screenshot-tools{display:flex;align-items:center;border-left:1px solid var(--line);margin-left:3px;padding-left:3px}
 .map-app .map-tools #screenshotSettings{padding:0 3px;width:24px;min-width:24px}
 .map-app #screenshotSettings .ui-icon{width:14px;height:14px}
 #locateScreenshot{position:relative;white-space:nowrap}
@@ -8,28 +8,28 @@
 .screenshot-head h2{font-size:20px;font-weight:500;margin:0}
 .screenshot-head button{display:flex;padding:8px}
 .screenshot-dialog p{font-size:12px;line-height:1.8}
-.screenshot-dialog .hint{font-size:11px;color:#a2ad92}
-.screenshot-map{color:var(--gold-bright,#e7c087)}
-.screenshot-directory{border:1px solid #485039;background:#11170e;padding:12px}
+.screenshot-dialog .hint{font-size:11px;color:var(--muted)}
+.screenshot-map{color:var(--gold-bright,var(--bright))}
+.screenshot-directory{border:1px solid var(--line);background:var(--field);padding:12px}
 .screenshot-directory>span{display:block;margin-bottom:8px;overflow-wrap:anywhere;font-size:12px;line-height:1.6}
 .screenshot-directory>.hint{margin-bottom:4px}
-.screenshot-read{width:100%;margin-top:18px;min-height:40px;color:var(--gold-bright,#e7c087)}
+.screenshot-read{width:100%;margin-top:18px;min-height:40px;color:var(--gold-bright,var(--bright))}
 .screenshot-dialog [data-status]:empty{display:none}
 .screenshot-actions{display:flex;flex-wrap:wrap;gap:7px}
 .screenshot-auto{display:flex;gap:8px;align-items:center;margin-top:16px}
 .screenshot-auto input{accent-color:var(--green)}
-.screenshot-paste{margin-top:16px;border-top:1px solid #485039;padding-top:10px}
-.screenshot-paste summary{cursor:pointer;color:#b9c0a6}
+.screenshot-paste{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.screenshot-paste summary{cursor:pointer;color:var(--label)}
 .screenshot-paste form{display:grid;gap:8px;margin-top:10px}
-.screenshot-paste input{width:100%;min-width:0;background:#11170e;color:var(--text);border:1px solid #485039;padding:9px}
+.screenshot-paste input{width:100%;min-width:0;background:var(--field);color:var(--text);border:1px solid var(--line);padding:9px}
 .screenshot-paste form button{justify-self:start}
-.screenshot-dialog .screenshot-last{font:10px/1.8 var(--mono,monospace);white-space:pre-wrap;overflow-wrap:anywhere;color:#a2ad92}
-.screenshot-dialog [data-status]{padding:10px;border-left:2px solid #9dc6a5;background:#1c2719}
-.screenshot-dialog [data-status].error{color:#edb292;border-left-color:#d48a65}
+.screenshot-dialog .screenshot-last{font:10px/1.8 var(--mono,monospace);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+.screenshot-dialog [data-status]{padding:10px;border-left:2px solid #9dc6a5;background:var(--surface)}
+.screenshot-dialog [data-status].error{color:var(--bright);border-left-color:#d48a65}
 .screenshot-dialog button:disabled,.map-app .screenshot-tools button:disabled{opacity:.5;cursor:default}
 #screenshotPlayerMarker{position:absolute;left:0;top:0;z-index:3;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:26px;height:26px;border:2px solid #e5fff3;border-radius:50%;background:#249f83dd;box-shadow:0 0 0 5px #49dca333,0 2px 8px #000c}
 #screenshotPlayerMarker>i{width:6px;height:6px;border-radius:50%;background:white}
-#screenshotPlayerMarker>span{position:absolute;top:32px;white-space:nowrap;font:600 11px/1.5 var(--sans,sans-serif);color:#ebfff4;background:#11281eeb;border:1px solid #6ca78b;border-radius:3px;padding:3px 7px}
+#screenshotPlayerMarker>span{position:absolute;top:32px;white-space:nowrap;font:600 11px/1.5 var(--sans,sans-serif);color:#ebfff4;background:#11281eeb;border:1px solid #6ca78b;border-radius:6px;padding:3px 7px}
 @media(max-width:750px),(max-width:1000px) and (max-height:500px){
   .map-app .screenshot-tools{flex:1.5;min-width:78px;border:0;margin:0;padding:0}
   .map-app .map-tools #locateScreenshot{flex:1;height:54px;padding:3px;flex-direction:column;gap:3px}

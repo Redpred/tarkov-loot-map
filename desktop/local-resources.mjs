@@ -17,26 +17,35 @@ export function createClientResourceStore(root) {
   let opening;
   const invalidModels = new Set();
   const modelChecks = new Map(), replacements = new Map();
+  // Share only reads already in progress. Keep chunks while the integrity
+  // pass consumes them, never as a second resident copy of the whole model.
+  const activeChunks = new Map();
   async function checkModel(sha,total) {
     if(modelChecks.has(sha))return modelChecks.get(sha);
     const pending=(async()=>{const digest=createHash('sha256');
-      for(let offset=0;offset<total;offset+=4*2**20){const length=Math.min(4*2**20,total-offset),part=await chunkBytes(sha,offset,length,total);if(!part)return null;digest.update(part);}
+      for(let offset=0;offset<total;offset+=4*2**20){
+        const length=Math.min(4*2**20,total-offset);
+        const part=await (activeChunks.get(chunkName(sha,offset,length)) || chunkBytes(sha,offset,length,total));
+        if(!part)return null;
+        digest.update(part.body);
+      }
       return digest.digest('hex')===sha;
     })();
     modelChecks.set(sha,pending);
     try { const result=await pending;if(result===null)modelChecks.delete(sha);return result; }
     catch(error){modelChecks.delete(sha);throw error;}
   }
-  async function safe(relative, create = false) {
+  async function safe(relative, create = false, metadata) {
     const parts = relative.split('/');
     if (parts.some(part => !/^[a-zA-Z0-9.-]+$/.test(part) || part === '.' || part === '..')) throw Error('资源路径无效');
+    const target=path.join(root,...parts);
     let current = root;
     for (const part of ['', ...parts]) {
       if (part) current = path.join(current, part);
       let stat;
       try { stat = await fs.lstat(current); } catch (error) {
         if (error.code !== 'ENOENT') throw error;
-        if (create && current !== path.join(root, ...parts)) {
+        if (create && current !== target) {
           // Another parallel download may have created this directory since
           // lstat. Recheck it below, including the existing link protection.
           try { await fs.mkdir(current); } catch (mkdirError) { if (mkdirError.code !== 'EEXIST') throw mkdirError; }
@@ -44,7 +53,8 @@ export function createClientResourceStore(root) {
         }
       }
       if (stat?.isSymbolicLink()) throw Error('资源目录不能使用链接或联接点，请选择普通文件夹');
-      if (stat && current !== path.join(root, ...parts) && !stat.isDirectory()) throw Error('资源目录被其他文件占用');
+      if (metadata && current === target) metadata.stat=stat;
+      if (stat && current !== target && !stat.isDirectory()) throw Error('资源目录被其他文件占用');
     }
     return current;
   }
@@ -62,9 +72,17 @@ export function createClientResourceStore(root) {
   const ready = () => opening ||= initialize().catch(error => { opening = null; throw error; });
   async function read(relative, limit = 64*2**20) {
     // An absent cache is a miss; a foreign or redirected cache is an error.
-    try { await fs.lstat(root); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+    if(!opening){
+      try { await fs.lstat(root); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+    }
     await ready();
-    try { const file=await safe(relative);if((await fs.stat(file)).size>limit)return null;return await fs.readFile(file); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+    try {
+      // safe has already checked every component and lstat'ed the final file.
+      const info={};
+      const file=await safe(relative,false,info);
+      if(!info.stat?.isFile()||info.stat.size>limit)return null;
+      return await fs.readFile(file);
+    } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
   }
   async function write(relative, bytes) {
     await ready();
@@ -93,7 +111,7 @@ export function createClientResourceStore(root) {
     const name = chunkName(sha, offset, length), bytes = await read(name, length+64);
     if (bytes?.length === length+64) {
       const body = bytes.subarray(64), checksum = bytes.subarray(0,64).toString();
-      if (validHash(checksum) && hash(body) === checksum) return body;
+      if (validHash(checksum) && hash(body) === checksum) return {body,checksum};
     }
     // Release ZIPs can be merged directly into map-resources. Keep their gzip
     // chunks compressed on disk; do not expand a second complete resource copy.
@@ -103,7 +121,7 @@ export function createClientResourceStore(root) {
     try {
       const value = JSON.parse(await decompress(compressed, {maxOutputLength: limit}));
       const body = Buffer.from(value.data || '', 'base64');
-      return value.offset === offset && value.total === total && value.encoding === 'base64' && body.length === length && hash(body) === value.sha256 ? body : null;
+      return value.offset === offset && value.total === total && value.encoding === 'base64' && body.length === length && hash(body) === value.sha256 ? {body,checksum:value.sha256} : null;
     } catch { return null; }
   }
   return {
@@ -114,14 +132,20 @@ export function createClientResourceStore(root) {
     },
     async getObject(sha, size) { const bytes = await read(objectName(sha),size); return bytes?.length === size && hash(bytes) === sha ? bytes : null; },
     async putObject(sha, bytes) { if (hash(bytes) !== sha) throw Error('资源校验失败'); await write(objectName(sha), bytes); },
-    async getChunk(sha, offset, length, total) {
+    async getChunk(sha, offset, length, total, withChecksum=false) {
       if (invalidModels.has(sha)) return null;
-      const body = await chunkBytes(sha, offset, length, total);
-      if (!body) return null;
-      // When all chunks exist, bind them to the locked complete-model hash.
-      // A self-consistent but wrong cached chunk must not poison every restart.
-      if (await checkModel(sha,total)===false) { invalidModels.add(sha); return null; }
-      return body;
+      const key=chunkName(sha,offset,length);
+      const pending=activeChunks.get(key)||chunkBytes(sha,offset,length,total);
+      activeChunks.set(key,pending);
+      try {
+        const part=await pending;
+        if (!part) return null;
+        // A self-consistent chunk must still match the locked complete model.
+        if (await checkModel(sha,total)===false) { invalidModels.add(sha); return null; }
+        return withChecksum?part:part.body;
+      } finally {
+        if(activeChunks.get(key)===pending)activeChunks.delete(key);
+      }
     },
     async putChunk(sha, offset, bytes, total) {
       await write(chunkName(sha, offset, bytes.length), Buffer.concat([Buffer.from(hash(bytes)), bytes]));modelChecks.delete(sha);

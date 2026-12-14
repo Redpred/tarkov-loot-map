@@ -21,6 +21,19 @@ const linkedView=query.get('view'),view=views.includes(linkedView)?linkedView:
 const state = { catalogue: null, assets: {}, view, trader: saved.trader, mineTrader: saved.mineTrader,
   search: !query.has('task')&&typeof saved.search==='string'?saved.search.slice(0,200):'', detail: null,
   opened: new Map(Object.entries(saved.opened||{}).filter(([,open])=>typeof open==='boolean')) };
+const searches=new Map([[state.view,state.search]]);
+let searchAll=Boolean(state.search.trim());
+const globalSearch=()=>state.view==='overview'&&searchAll&&Boolean(state.search.trim());
+function resetFilters(){
+  $('taskSearch').value=state.search='';
+  $('taskMap').value=$('taskStatus').value='';
+  searchAll=false;
+  savePagePreferences(preferenceKey,{search:''});
+}
+function scrollToResults(){
+  const page=document.documentElement.hasAttribute('data-desktop-shell')?document.body:document.scrollingElement;
+  page.scrollTop=0;
+}
 const preparation=createPreparationView({store,openDetail,setView,opened:state.opened,rememberGroup});
 $('taskSearch').maxLength=200;$('taskSearch').value=state.search;
 let taskById = new Map(), traderById = new Map(), mapById = new Map(), lastFocus = null, toastTimer = 0;
@@ -81,36 +94,50 @@ function rememberGroup(key,open){
   savePagePreferences(preferenceKey,{opened:{...readPagePreferences(preferenceKey).opened,[key]:open}});
 }
 function setView(view) {
+  searches.set(state.view,state.search);
   state.view = view;
-  savePagePreferences(preferenceKey,{view});
+  $('taskSearch').value=state.search=searches.get(view)||'';
+  searchAll=Boolean(state.search.trim());
+  savePagePreferences(preferenceKey,{view,search:state.search});
+  scrollToResults();
   const url = new URL(location.href);
   if (view !== 'overview') url.searchParams.set('view', view); else url.searchParams.delete('view');
   replacePageUrl(url);
   render();
 }
 function renderTraders() {
-  const bar = $('traderBar'), scrollLeft = bar.scrollLeft; bar.replaceChildren();
+  const bar = $('traderBar'), scrollLeft = bar.scrollLeft,scrollTop=bar.scrollTop; bar.replaceChildren();
   const tasks = state.view !== 'overview' ? selectedTasks() : state.catalogue.tasks;
-  const traders = [...(state.view !== 'overview' ? [{ id: '', name: '全部商人' }] : []),...state.catalogue.traders,SEASON_CATEGORY];
-  const current = state.view !== 'overview' ? state.mineTrader : state.trader;
+  const traders = [{ id: '', name: '全部商人' },...state.catalogue.traders,SEASON_CATEGORY];
+  const current = state.view !== 'overview' ? state.mineTrader : globalSearch()?'':state.trader;
   for (const trader of traders) {
-    const count = tasks.filter(task => matchesTaskCategory(task,trader.id,{overview:state.view==='overview'})).length;
+    const count = trader.id?tasks.filter(task => matchesTaskCategory(task,trader.id,{overview:state.view==='overview'})).length:tasks.length;
     const button = element('button', 'trader-button'); button.type = 'button';
     button.setAttribute('aria-pressed', String(current === trader.id));
     const unavailable=trader.id===SEASON_CATEGORY_ID&&!state.catalogue.tasks.some(task=>matchesTaskCategory(task,SEASON_CATEGORY_ID));
     button.setAttribute('aria-label', `${trader.name}，${unavailable?'资料待补齐':count+' 个任务'}`);
-    button.append(traderPortrait(trader), element('span', '', trader.name), element('span', 'trader-count', unavailable?'待补齐':count));
+    button.append(trader.id?traderPortrait(trader):element('span','trader-portrait all-traders','全'), element('span', '', trader.name), element('span', 'trader-count', unavailable?'待补齐':count));
     button.addEventListener('click', () => {
       const field=state.view==='overview'?'trader':'mineTrader';
+      searchAll=false;scrollToResults();
       state[field]=trader.id;savePagePreferences(preferenceKey,{[field]:trader.id});
       render();
       $('traderBar').querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
     });
     bar.append(button);
   }
+  bar.scrollTop=scrollTop;
   bar.scrollLeft = current===SEASON_CATEGORY_ID ? bar.scrollWidth : scrollLeft;
 }
 function filterTasks(tasks) {
+  if(state.view==='overview'){
+    const map=$('taskMap').value,progress=$('taskStatus').value;
+    if(map)tasks=tasks.filter(task=>task.mapIds?.includes(map));
+    if(progress)tasks=tasks.filter(task=>{
+      const done=store.isTaskCompleted(task.id);
+      return progress==='done'?done:!done&&(progress==='open'||store.isTaskAccepted(task.id));
+    });
+  }
   const text = state.search.toLocaleLowerCase().trim();
   if (!text) return tasks;
   const tokens = text.split(/\s+/).filter(Boolean);
@@ -128,7 +155,7 @@ function createSelection(task, className = 'task-select-label') {
     store.toggleTask(task.id, input.checked);
     if (store.getStatus?.().persistent === false) announce('进度暂仅在本页保存');
   });
-  label.append(input, element('span', '', className === 'detail-select' ? '加入我的任务' : '我的任务'));
+  label.append(input, element('span', '', '我的任务'));
   return label;
 }
 function createCompletion(task){
@@ -152,7 +179,7 @@ function renderLoyalty(){
   if(!host){host=element('label','trader-loyalty');host.id='traderLoyalty';$('listTitle').parentElement.append(host);}
   const traderId=state.view==='overview'?state.trader:state.mineTrader;
   const applicable=traderId&&state.catalogue.tasks.some(task=>task.prerequisites.some(p=>p.type==='TraderLoyalty'&&p.raw.target===traderId));
-  host.hidden=!applicable||state.view==='preparation';host.replaceChildren();if(host.hidden)return;
+  host.hidden=!applicable||globalSearch()||state.view==='preparation';host.replaceChildren();if(host.hidden)return;
   const select=element('select');select.setAttribute('aria-label','当前商人信任度');
   for(const [value,label] of [['','未设置'],['1','等级 1'],['2','等级 2'],['3','等级 3'],['4','等级 4']]){const option=element('option','',label);option.value=value;select.append(option);}
   select.value=String(store.getState().loyaltyLevels[traderId]||'');select.dataset.loyaltyTrader=traderId;
@@ -161,18 +188,30 @@ function renderLoyalty(){
 function createCard(task, geometry = null) {
   const card = element('article', 'task-card'); card.dataset.taskCard = task.id;
   if (Number.isFinite(geometry?.x)) Object.assign(card.style, { left: `${geometry.x}px`, top: `${geometry.y}px`, width: `${geometry.width}px` });
-  const open = element('button', 'task-card-open'); open.type = 'button'; open.setAttribute('aria-label', `查看任务：${task.name}`);
-  const head = element('span', 'task-card-head'); const photo = questPicture(task, 'task-card-image');
+  const open = element('div', 'task-card-open');
+  const head = element('button', 'task-card-head');head.type='button';
+  head.setAttribute('aria-label', `查看任务：${task.name}`); const photo = questPicture(task, 'task-card-image');
   if (photo) head.append(photo);
   head.append(element('span', 'task-card-title', task.name)); open.append(head);
   const meta = element('span', 'task-card-meta');
   if(task.seasonId||task.seasonFlowId)meta.append(element('span','card-trader',traderById.get(task.traderId)?.name||'所属商人待核验'));
   if (task.level) meta.append(element('span', '', `Lv. ${task.level}`));
-  meta.append(element('span', 'card-maps', (task.mapIds || []).map(id => mapById.get(id)?.name).filter(Boolean).join(' / ') || '其他'));
+  const maps=element('span','card-maps');
+  for(const id of task.mapIds||[]){
+    const name=mapById.get(id)?.name;
+    if(!name)continue;
+    if(!ATLAS_MAPS[id]){maps.append(element('span','',name));continue;}
+    const link=element('a','task-map-link',name);
+    link.href=mapLink(id,task.id);
+    link.title=`在${name}查看「${task.name}」`;
+    link.setAttribute('aria-label',link.title);
+    maps.append(link);
+  }
+  if(maps.childElementCount)meta.append(maps);
   open.append(meta);
   if (task.groupUnspecified) open.append(element('span', 'unassigned-label', '未标注分组'));
   const requirements=element('span','task-card-requirements');renderCardRequirements(requirements,task,store.getState());open.append(requirements);
-  open.addEventListener('click', () => openDetail(task.id));
+  head.addEventListener('click', () => openDetail(task.id));
   const bottom = element('div', 'task-card-bottom');
   const progress = element('span', 'task-progress'); progress.dataset.taskProgress = task.id;
   bottom.append(createSelection(task),createCompletion(task),progress); card.append(open, bottom);
@@ -216,7 +255,7 @@ function graphContents(tasks) {
 }
 function revealTask(id){
   const task=taskById.get(id);if(!task)return;
-  state.view='overview';state.trader=task.seasonFlowId||task.seasonId?SEASON_CATEGORY_ID:task.traderId;state.search='';$('taskSearch').value='';
+  state.view='overview';state.trader=task.seasonFlowId||task.seasonId?SEASON_CATEGORY_ID:task.traderId;resetFilters();
   state.opened.set(`overview:${state.trader}:${task.seasonStage?`season-${task.seasonStage}`:task.seasonId?'season':task.group}`,true);
   const url=new URL(location.href);url.searchParams.delete('view');replacePageUrl(url);
   render();openDetail(id);
@@ -224,10 +263,14 @@ function revealTask(id){
 }
 function arrangeGraphs(){document.querySelectorAll('.task-graph-grid').forEach(grid=>grid.dispatchEvent(new Event('task-graph-layout')));}
 window.addEventListener('resize',arrangeGraphs);
+function isFiltering(){
+  return Boolean(state.search.trim()||state.view==='overview'&&($('taskStatus').value||$('taskMap').value));
+}
 function createGroup({ id, title, tasks, graph, mapId }) {
   const details = element('details', 'task-group');
   const key = `${state.view}:${state.view === 'overview' ? state.trader : state.mineTrader}:${id}`;
-  let open=state.opened.get(key)??tasks.length>0;
+  const filtering=isFiltering();
+  let open=filtering||(state.opened.get(key)??(!id.startsWith('trader-')&&tasks.length>0));
   details.open=open;
   details.dataset.groupKey = key;
   const summary = element('summary', '', title); summary.append(element('span', '', tasks.length));
@@ -235,25 +278,30 @@ function createGroup({ id, title, tasks, graph, mapId }) {
     const link = element('a', '', '进入地图 ↗'); link.href = mapLink(mapId); link.addEventListener('click', event => event.stopPropagation()); summary.append(link);
   }
   const content = element('div', 'task-group-body');
-  if (!tasks.length) content.append(element('p', 'task-group-empty', state.search ? '没有匹配任务' : '暂无任务'));
-  else {
-    if (graph && id === 'core' && tasks.some(task => task.groupUnspecified)) content.append(element('p', 'detail-hint', '含未标注分组的任务'));
-    if (graph) content.append(graphContents(tasks));
+  function fillGroup(){
+    if(content.childElementCount)return;
+    if (!tasks.length) content.append(element('p', 'task-group-empty', state.search ? '没有匹配任务' : '暂无任务'));
     else {
-      const grid=element('div','task-list-grid');
-      const list=state.view==='overview'?taskGraphRecords(tasks,state.catalogue.tasks).sort(compareTaskUnlock):tasks;
-      list.forEach(task=>grid.append(createCard(task,{external:task.dependencies||[]})));content.append(grid);
+      if (graph && id === 'core' && tasks.some(task => task.groupUnspecified)) content.append(element('p', 'detail-hint', '含未标注分组的任务'));
+      if (graph) content.append(graphContents(tasks));
+      else {
+        const grid=element('div','task-list-grid');
+        const list=state.view==='overview'?taskGraphRecords(tasks,state.catalogue.tasks).sort(compareTaskUnlock):tasks;
+        list.forEach(task=>grid.append(createCard(task,{external:task.dependencies||[]})));content.append(grid);
+      }
     }
   }
+  if(open||!id.startsWith('trader-'))fillGroup();
   details.append(summary, content);
   details.addEventListener('toggle', () => {
-    if(details.isConnected&&details.open!==open){open=details.open;rememberGroup(key,open);}
+    if(details.isConnected&&details.open!==open){open=details.open;if(!filtering)rememberGroup(key,open);}
+    if(details.open&&!content.childElementCount){fillGroup();refreshProgress();}
     if(details.open)content.querySelector('.task-graph-grid')?.dispatchEvent(new Event('task-graph-layout'));
   });
   return details;
 }
 function emptyState(text, actionText, action) {
-  const box = element('div', 'empty-state'); box.append(element('div', 'task-empty-icon', '◇'), element('p', '', text));
+  const box = element('div', 'empty-state'); box.append(element('p', '', text));
   if (actionText) { const button = element('button', 'primary', actionText); button.type = 'button'; button.addEventListener('click', action); box.append(button); }
   return box;
 }
@@ -261,7 +309,9 @@ function render() {
   if (!state.catalogue) return;
   for(const view of ['overview','mine','preparation']){const tab=$(view+'Tab');tab.setAttribute('aria-selected',String(state.view===view));tab.tabIndex=state.view===view?0:-1;}
   $('taskResults').setAttribute('aria-labelledby', state.view+'Tab');
-  $('taskSearch').placeholder = state.view === 'preparation' ? '搜索准备物品、任务或地图' : state.view === 'mine' ? '搜索我的任务或目标' : '搜索当前商人的任务或目标';
+  $('taskSearch').placeholder = state.view === 'preparation' ? '搜索准备物品、任务或地图' : state.view === 'mine' ? '搜索我的任务或目标' : '搜索所有商人的任务、目标或地图';
+  $('taskFilters').hidden=state.view!=='overview';
+  $('resetTaskFilters').hidden=!isFiltering();
   renderTraders();
   renderLoyalty();
   const results = $('taskResults'); results.replaceChildren();
@@ -274,9 +324,23 @@ function render() {
   preparation.deactivate();
   if (state.view === 'overview') {
     const trader = state.trader===SEASON_CATEGORY_ID?SEASON_CATEGORY:traderById.get(state.trader);
-    const tasks = filterTasks(state.catalogue.tasks.filter(task => matchesTaskCategory(task,state.trader,{overview:true})));
-    $('listTitle').textContent = trader?.name || '任务总览'; $('resultCount').textContent = `${tasks.length} 个任务`;
-    if(state.trader===SEASON_CATEGORY_ID){
+    const all=globalSearch()||!state.trader;
+    const tasks=filterTasks(all?state.catalogue.tasks:state.catalogue.tasks.filter(task=>matchesTaskCategory(task,state.trader,{overview:true})));
+    $('listTitle').textContent=all?'全部商人':trader?.name||'任务总览';
+    $('resultCount').textContent=`${tasks.length} 个任务`;
+    if(!tasks.length&&(state.search.trim()||$('taskStatus').value||$('taskMap').value)){
+      results.append(emptyState('没有匹配任务','清除筛选',()=>{resetFilters();render();}));
+    }else if(all){
+      const groups=new Map();
+      for(const task of tasks){
+        const id=task.seasonId?SEASON_CATEGORY_ID:task.traderId;
+        if(!groups.has(id))groups.set(id,[]);
+        groups.get(id).push(task);
+      }
+      for(const {id,name} of [...state.catalogue.traders,SEASON_CATEGORY]){
+        if(groups.has(id))results.append(createGroup({id:'trader-'+id,title:name,tasks:groups.get(id)}));
+      }
+    }else if(state.trader===SEASON_CATEGORY_ID){
       if(!state.catalogue.tasks.some(task=>matchesTaskCategory(task,SEASON_CATEGORY_ID))){results.append(emptyState('当前数据缺少赛季任务的完整条件，资料待补齐。'));$('resultCount').textContent='待补齐';}
       else if(tasks.some(task=>task.seasonStage)){
         if(tasks.some(task=>task.seasonId)){
@@ -289,12 +353,15 @@ function render() {
         }
       }else if(!tasks.length)results.append(emptyState('没有匹配任务'));
       else results.append(createGroup({id:'season',title:'赛季任务',tasks,graph:true}));
-    }else for (const group of ['1', '2', '3', '4', 'core']) results.append(createGroup({ id: group, title: groupLabels[group], tasks: tasks.filter(task => String(task.group) === group), graph: group==='core' }));
+    }else for(const group of ['1','2','3','4','core']){
+      const members=tasks.filter(task=>String(task.group)===group);
+      if(members.length)results.append(createGroup({id:group,title:groupLabels[group],tasks:members,graph:group==='core'}));
+    }
   } else {
     const tasks = filterTasks(selectedTasks().filter(task => matchesTaskCategory(task,state.mineTrader)));
     $('listTitle').textContent = '我的任务'; $('resultCount').textContent = `${tasks.length} 个任务`;
     if (!tasks.length) results.append(emptyState(selectedTasks().length ? '没有匹配任务' : '在任务总览中勾选要完成的任务', selectedTasks().length ? '清除筛选' : '前往任务总览', () => {
-      if (selectedTasks().length) { state.search = ''; $('taskSearch').value = ''; state.mineTrader = ''; render(); } else setView('overview');
+      if (selectedTasks().length) { resetFilters(); state.mineTrader = ''; savePagePreferences(preferenceKey,{mineTrader:''});render(); } else setView('overview');
     }));
     else for (const group of groupTasksByMap(tasks, state.catalogue.maps)) results.append(createGroup({ id: group.id, title: group.name, tasks: group.tasks, graph: false, mapId: group.id }));
   }
@@ -310,6 +377,7 @@ function refreshProgress() {
   for(const select of document.querySelectorAll('[data-loyalty-trader]'))select.value=String(progress.loyaltyLevels[select.dataset.loyaltyTrader]||'');
   for (const node of document.querySelectorAll('[data-task-progress]')) {
     const task = taskById.get(node.dataset.taskProgress), { done, total } = objectiveProgress(task);
+    node.closest('.task-card')?.style.setProperty('--progress',store.isTaskCompleted(task.id)?'100%':(total?100*done/total:0)+'%');
     node.textContent = `${done} / ${total}`; node.classList.toggle('done', total > 0 && done === total);
   }
   for (const card of document.querySelectorAll('[data-task-card]')) {
@@ -324,7 +392,6 @@ function refreshProgress() {
   if (state.detail) {
     const task = taskById.get(state.detail), { done, total } = objectiveProgress(task);
     const count = $('detailProgress'); if (count) count.textContent = `${done} / ${total}`;
-    const hint = $('detailMapHint'); if (hint) hint.hidden = store.isSelected(task.id);
     for(const row of taskRequirementRows(task,progress)){
       const li=$('detailContent').querySelector(`[data-prerequisite="${CSS.escape(row.prerequisite.id)}"]`);if(!li)continue;
       li.className=`requirement-${row.status}`;li.querySelector('.prerequisite-text').textContent=`${row.status==='met'?'✓ ':''}${row.text}`;
@@ -395,6 +462,12 @@ function renderDetail(task) {
   if (task.level) labels.append(element('span', '', `角色等级 ${task.level}`));
   if (task.side && task.side !== 'Pmc' && task.side !== 'Any') labels.append(element('span', '', task.side === 'Savage' ? 'Scav' : task.side));
   const actions=element('div','detail-task-actions');actions.append(createSelection(task,'detail-select'),createAcceptance(task),createCompletion(task));host.append(labels,actions);
+  const mapLinks = element('div', 'detail-map-links');
+  for (const id of task.mapIds || []) if (ATLAS_MAPS[id]) { const link = element('a', '', `${ATLAS_MAPS[id].name} ↗`); link.href = mapLink(id, task.id); mapLinks.append(link); }
+  if (mapLinks.childElementCount) {
+    mapLinks.setAttribute('aria-label', '任务地图');
+    host.append(mapLinks);
+  }
   const prerequisites = element('ul', 'prerequisite-list');
   for (const prerequisite of taskVisiblePrerequisites(task)) {
     const li = element('li');li.dataset.prerequisite=prerequisite.id;li.append(element('span','prerequisite-text',cleanText(prerequisite.text)||'查看关联任务'));
@@ -422,7 +495,6 @@ function renderDetail(task) {
     prerequisites.append(li);
   }
   if (prerequisites.childElementCount) host.append(detailSection('前置要求', prerequisites));
-  else host.append(detailSection('前置要求', element('p', 'detail-description', '无')));
   if(task.notes?.length)host.append(detailSection('任务提示',requirements(task.notes)));
   const objectives = element('div', 'objective-list');
   for (const objective of task.objectives || []) {
@@ -451,11 +523,6 @@ function renderDetail(task) {
   }
   if (!objectives.childElementCount) objectives.append(element('p', 'detail-description', '暂无目标记录'));
   const objectivesSection = detailSection('任务目标', objectives); const counter = element('span'); counter.id = 'detailProgress'; objectivesSection.querySelector('h3').append(counter); host.append(objectivesSection);
-  const mapLinks = element('div', 'detail-map-links');
-  for (const id of task.mapIds || []) if (ATLAS_MAPS[id]) { const link = element('a', '', `${ATLAS_MAPS[id].name} ↗`); link.href = mapLink(id, task.id); mapLinks.append(link); }
-  if (mapLinks.childElementCount) {
-    const section = detailSection('任务地图', mapLinks); const hint = element('p', 'detail-hint', '加入“我的任务”后，可在地图筛选对应目标。'); hint.id = 'detailMapHint'; section.append(hint); host.append(section);
-  }
   if (task.description) {
     const story = element('details', 'detail-story'); story.append(element('summary', '', '任务描述'), element('p', 'detail-description', cleanText(task.description))); host.append(story);
   }
@@ -491,7 +558,9 @@ async function load() {
     catalogue.traders=presentTraders(catalogue.traders);
     state.catalogue = catalogue; state.assets = assetsResponse?.ok ? await assetsResponse.json().catch(() => ({})) : {};
     taskById = new Map(catalogue.tasks.map(task => [task.id, task])); traderById = new Map(catalogue.traders.map(trader => [trader.id, trader])); mapById = new Map(catalogue.maps.map(map => [map.id, map]));
-    if(state.trader!==SEASON_CATEGORY_ID&&!traderById.has(state.trader))state.trader=catalogue.traders[0]?.id;
+    $('taskMap').length=1;
+    for(const map of catalogue.maps)if(ATLAS_MAPS[map.id])$('taskMap').add(new Option(map.name,map.id));
+    if(state.trader!==''&&state.trader!==SEASON_CATEGORY_ID&&!traderById.has(state.trader))state.trader=catalogue.traders[0]?.id;
     if(state.mineTrader!==SEASON_CATEGORY_ID&&!traderById.has(state.mineTrader))state.mineTrader='';
     const linkedTask = taskById.get(query.get('task'));
     if (linkedTask) state.trader = linkedTask.seasonFlowId||linkedTask.seasonId?SEASON_CATEGORY_ID:linkedTask.traderId;
@@ -508,18 +577,24 @@ for (const id of ['overviewTab', 'mineTab','preparationTab']) $(id).addEventList
   event.preventDefault(); const view=views[event.key==='Home'?0:event.key==='End'?2:(views.indexOf(state.view)+(event.key==='ArrowRight'?1:2))%3];
   setView(view); $(view+'Tab').focus();
 });
+$('resetTaskFilters').onclick=()=>{resetFilters();scrollToResults();render();};
+for(const id of ['taskMap','taskStatus'])$(id).onchange=()=>{scrollToResults();render();};
 let searchTimer = 0;
 $('taskSearch').addEventListener('input', () => {
+  searchAll=true;
   state.search=$('taskSearch').value.slice(0,200);savePagePreferences(preferenceKey,{search:state.search});
-  clearTimeout(searchTimer);searchTimer=setTimeout(render,120);
+  clearTimeout(searchTimer);searchTimer=setTimeout(()=>{scrollToResults();render();},120);
 });
-$('expandGroups').addEventListener('click', () => document.querySelectorAll('.task-group').forEach(group => { group.open = true; rememberGroup(group.dataset.groupKey, true); }));
-$('collapseGroups').addEventListener('click', () => document.querySelectorAll('.task-group').forEach(group => { group.open = false; rememberGroup(group.dataset.groupKey, false); }));
+// Group toggle handlers persist choices outside a filtered search.
+for(const id of ['expandGroups','collapseGroups'])$(id).addEventListener('click',()=>{
+  for(const group of document.querySelectorAll('.task-group'))group.open=id==='expandGroups';
+});
 $('closeDetail').addEventListener('click', closeDetail); $('detailBackdrop').addEventListener('click', closeDetail); $('retryLoad').addEventListener('click', load);
 smallScreen.addEventListener('change', () => { if (state.detail) { $('detailBackdrop').hidden = !smallScreen.matches; $('taskDetail').setAttribute('aria-modal', String(smallScreen.matches)); } });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && state.detail) { event.preventDefault(); closeDetail(); }
-  if (event.key === '/' && !state.detail && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) { event.preventDefault(); $('taskSearch').focus(); }
+  if (event.isComposing||event.ctrlKey||event.altKey||event.metaKey||document.querySelector('dialog[open]'))return;
+  if (event.key === '/' && !state.detail && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) { event.preventDefault();scrollToResults();$('taskSearch').focus();$('taskSearch').select(); }
   if (event.key === 'Tab' && state.detail && smallScreen.matches) {
     const focusable = [...$('taskDetail').querySelectorAll('button,a[href],input,summary')].filter(node => !node.disabled && node.getClientRects().length);
     const first = focusable[0], last = focusable.at(-1);
@@ -528,6 +603,7 @@ document.addEventListener('keydown', event => {
   }
 });
 store.subscribe(() => {
+  if(state.view==='overview'&&$('taskStatus').value){lastSelection=JSON.stringify(store.getState().selected);render();return;}
   if(state.view==='preparation'){lastSelection=JSON.stringify(store.getState().selected);render();return;}
   const selection = JSON.stringify(store.getState().selected);
   if (selection !== lastSelection) {

@@ -60,3 +60,25 @@ test('all thirteen maps support exact ammo unions and retain every eligible poin
   for(const group of groups){const selected=new Set(group.items.map(ammoSelectionKey)),ids=selectedAmmoIds(groups,selected);assert.deepEqual(ids,new Set(group.items.flatMap(i=>i.searchIds)),map.id);for(const id of ids)assert.ok(index.byId.has(id));}
  }
 });
+
+test('floor counts use the selected union once and limit the visible IDs to the active floor',()=>{
+  const points=[point('tool'),point('goal','poi'),point('box','container',4),point('other','loose',5),
+    {...point('outside'),outsideClientEnvelope:true},{id:'missing'}];
+  const options={
+    floorOf:p=>p.y<3?'first':'second',floorId:'first',
+    pointMatch:createPointUnionMatcher({types:p=>p.id==='tool',items:p=>p.id==='tool'||p.id==='box',tasks:p=>p.id==='goal'}),
+    valueMatch:p=>p.id==='box'
+  };
+  const shown=filterModePoints(points,{...options,mode:'point'});
+  assert.deepEqual([...shown.floorCounts],[['first',2],['second',1]]);
+  assert.deepEqual([...shown.lootIds],['tool']);
+  assert.deepEqual([...shown.auxIds],['goal']);
+  const other=filterModePoints(points,{...options,mode:'value'});
+  assert.deepEqual(other.visible,[]);
+  assert.deepEqual([...other.floorCounts],[['second',1]]);
+  const switched=filterModePoints(points,{...options,mode:'value',floorId:'second'});
+  assert.deepEqual(switched.visible.map(p=>p.id),['box']);
+  const cut=filterModePoints(points,{...options,mode:'point',floorOf:null,low:3,high:5});
+  assert.equal(cut.floorCounts,null);
+  assert.deepEqual(cut.visible.map(p=>p.id),['box']);
+});

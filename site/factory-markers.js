@@ -14,20 +14,23 @@ export async function loadMarkerIcons(){
   manifest.extras=extras;
   // Only icons used on this map occupy GPU memory. The searchable catalogue
   // stays on disk and is never uploaded as one enormous texture.
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=2048;
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
   const context=canvas.getContext('2d'),rects=new Map();
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;
-  async function prepare(keys,{allowMissing=false}={}){
+  async function prepare(keys,{allowMissing=false,images:packed}={}){
     const unique=[...new Set(['other',...keys])];
     if(unique.length>1024)throw mapLoadError('MARKER-CAPACITY', '当前地图使用的不同图标超过 1024 个');
     const images=await Promise.allSettled(unique.map(async key=>{
       const entry=manifest.entries[key];if(!entry)throw mapLoadError('MARKER-IMAGE-ENTRY', `未知图标 ${key}`);
-      const image=new Image();image.src=entry.file;
+      const image=new Image();
+      const inline=packed?.[entry.sha256];
+      image.src=inline||entry.file;
       let timer;
       try{
-        await Promise.race([image.decode(),new Promise((_,reject)=>{
+        const decoded=image.decode().catch(error=>{if(!inline)throw error;image.src=entry.file;return image.decode();});
+        await Promise.race([decoded,new Promise((_,reject)=>{
           timer=setTimeout(()=>{image.removeAttribute('src');reject(mapLoadError('MARKER-IMAGE-TIMEOUT', `点位图标读取超时 · ${key}`, {url:entry.file}));},15000);
         })]);
         return image;
@@ -38,10 +41,15 @@ export async function loadMarkerIcons(){
     const firstFailure=images.find(result=>result.status==='rejected');
     if(firstFailure&&!allowMissing)throw firstFailure.reason;
     // Rebuild slots atomically, so repeated changes cannot fill the atlas.
-    context.clearRect(0,0,2048,2048);rects.clear();
+    const columns=Math.ceil(Math.sqrt(unique.length)),rows=Math.ceil(unique.length/columns);
+    if(canvas.width!==columns*64||canvas.height!==rows*64){
+      texture.dispose();
+      canvas.width=columns*64;canvas.height=rows*64;
+    }else context.clearRect(0,0,canvas.width,canvas.height);
+    rects.clear();
     images.forEach(({value:image},i)=>{
       if(!image&&i!==0)return;
-      const x=i%32*64,y=Math.floor(i/32)*64;
+      const x=i%columns*64,y=Math.floor(i/columns)*64;
       if(image){
         const scale=Math.min(60/image.width,60/image.height),w=image.width*scale,h=image.height*scale;
         context.drawImage(image,x+(64-w)/2,y+(64-h)/2,w,h);
@@ -59,7 +67,7 @@ export async function loadMarkerIcons(){
 export function createMarkerCloud(points,{icons,descriptors,colorFor,size,pixelRatio,style,selected=false,valueRings=false}){
   const geo=new THREE.BufferGeometry();
   const ringFor=p=>typeof valueRings==='function'?valueRings(p):valueRings&&p.kind!=='poi';
-  const width=2048,height=2048;
+  const {width,height}=icons.texture.image;
   const rects=points.flatMap(p=>{
     const [x,y,w,h]=icons.rects.get(descriptors.get(p.id).key)||icons.rects.get('other');return [x/width,1-(y+h)/height,w/width,h/height];
   });

@@ -2,6 +2,8 @@ import {FAMILIES,CONTAINERS,looseMarkerFamily} from './factory-marker-rules.js';
 import {createTaskPointIndex,taskPointKeys,taskObjectiveKey,selectTaskObjectives} from './atlas-task-point-index.js';
 import {createTaskPointTree} from './atlas-task-point-tree.js';
 import {FIGURINE_GROUPS,FIGURINE_GROUP_BY_TEMPLATE} from './atlas-figurines.js';
+import {buildFixedKeyIndex,fixedKeyPercent} from './atlas-fixed-keys.js';
+import {icon} from './ui-icons.js';
 const LOOSE_FAMILIES=FAMILIES,looseFamily=looseMarkerFamily;
 const figurineKey=group=>'loose:figurine-'+group.id;
 // Grid sizes from the local SPT container templates distinguish otherwise
@@ -37,7 +39,7 @@ export function pointTypeKeys(point,data,mapId=data.map){
   return keys.size?[...keys]:['loose:other'];
 }
 
-export function buildPointTypes(data,mapId=data.map){
+export function buildPointTypes(data,mapId=data.map,fixedKeys=buildFixedKeyIndex(data)){
   const hasLooseLoot=data.points.some(point=>point.kind==='loose');
   const figurines=FIGURINE_GROUPS.filter(group=>hasLooseLoot&&(!group.mapId||group.mapId===mapId)).map(figure=>({
     key:figurineKey(figure),group:'loose',label:figure.label,count:0,figurine:true,
@@ -62,13 +64,43 @@ export function buildPointTypes(data,mapId=data.map){
   }
   const labels=new Map();for(const t of types.values())if(t.group==='container')labels.set(t.label,(labels.get(t.label)||0)+1);
   for(const t of types.values())if(t.group==='container'&&labels.get(t.label)>1)t.label+=` · ${t.key.slice(-4)}`;
-  return {types:[...types.values()],members,taskIndex,figurines};
+  return {types:[...types.values()],members,taskIndex,figurines,fixedKeys};
 }
 
 export const matchesPointTypes=(keys,selected)=>keys.some(key=>selected.has(key));
 
-export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,selection,mapId=data.map}={}){
-  const {types,members,taskIndex,figurines}=buildPointTypes(data,mapId),selected=selection?.keys||new Set();
+// Share the same leaves between the broad loot families and the fixed-key
+// tree. Clearing one position after selecting all must hide that position.
+function fixedKeyChoices(types,members,fixedKeys,selected){
+  const families=new Map();
+  for(const row of fixedKeys.rows){
+    const [family]=members.get(row.point.id)||[];
+    if(family){
+      if(!families.has(family))families.set(family,[]);
+      families.get(family).push(row);
+    }
+    members.set(row.point.id,[row.key]);
+  }
+  for(const type of types){
+    const choices=families.get(type.key);
+    if(!choices)continue;
+    if(type.count>choices.length)choices.push({group:'loose',key:'pool:'+type.key});
+    // Restore the old single-checkbox preference on first load.
+    if(selected.has(type.key))for(const choice of choices)selected.add(choice.key);
+  }
+  for(const keys of members.values()){
+    for(let i=0;i<keys.length;i++)if(families.has(keys[i]))keys[i]='pool:'+keys[i];
+  }
+  return families;
+}
+
+export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,selection,mapId=data.map,fixedKeys=buildFixedKeyIndex(data),locate,floorName}={}){
+  const {types,members,taskIndex,figurines}=buildPointTypes(data,mapId,fixedKeys),selected=selection?.keys||new Set();
+  const families=fixedKeyChoices(types,members,fixedKeys,selected);
+  const leaves=[...types.flatMap(t=>families.get(t.key)||[t]),...fixedKeys.rows.filter(r=>r.point.unobserved)];
+  function selectType(key,value){
+    for(const row of families.get(key)||[{key}])value?selected.add(row.key):selected.delete(row.key);
+  }
   const notify=()=>{selection?.changed();onChange();};
   const checks=new Map(),parents=new Map();let taskTree,taskContent,taskToggle;
   function groupSection(group,label,rows){
@@ -81,22 +113,68 @@ export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,sele
     heading.append(parent,toggle);section.append(heading,content);parents.set(group,{parent,rows});
     if(foldout)foldout(toggle,content,group);else toggle.onclick=()=>{content.hidden=!content.hidden;toggle.setAttribute('aria-expanded',String(!content.hidden));};
     parent.onchange=()=>{for(const row of rows)parent.checked?selected.add(row.key):selected.delete(row.key);sync();notify();};
-    return {section,content,toggle};
+    return {section,content,toggle,parent};
+  }
+  function bindOption(input,row){
+    input.type='checkbox';input.dataset.pointType=row.key;checks.set(row.key,input);
+    input.onchange=()=>{selectType(row.key,input.checked);sync();notify();};
   }
   function addOptions(content,rows){
     for(const row of rows){
       const label=document.createElement('label');label.className='check type-option';label.title=`全图 ${row.count} 个点位；多类别点位可能重复计数`;
-      const input=document.createElement('input');input.type='checkbox';input.dataset.pointType=row.key;input.checked=selected.has(row.key);
+      const input=document.createElement('input');bindOption(input,row);
       const name=document.createElement('b');name.textContent=row.label;
       const count=document.createElement('span');count.textContent=row.count;
-      label.append(input,name,count);content.append(label);checks.set(row.key,input);
-      input.onchange=()=>{input.checked?selected.add(row.key):selected.delete(row.key);sync();notify();};
+      label.append(input,name,count);content.append(label);
+    }
+  }
+  function addFixedKeys(host){
+    const {entries,rows}=fixedKeys;
+    const tree=groupSection('fixed-keys','固定钥匙',rows);
+    tree.section.classList.add('fixed-keys');
+    tree.parent.disabled=!rows.length;
+    host.append(tree.section);
+    const make=(tag,cls,text)=>{
+      const el=document.createElement(tag);el.className=cls;
+      if(text!=null)el.textContent=text;
+      return el;
+    };
+    if(!rows.length){tree.toggle.disabled=true;tree.toggle.after(make('span','fixed-key-rate','0'));return;}
+    function addPoint(host,entry,row,single){
+      const {point}=row;
+      const line=make('div','fixed-key-line'),check=make('input','');
+      bindOption(check,row);
+      const button=make('button','fixed-key-locate');button.type='button';
+      const floor=floorName?.(point.position);
+      const name=single?entry.label:[`点位 ${row.number}`,floor].filter(Boolean).join(' · ');
+      const label=single?name:entry.label+' '+name;
+      check.setAttribute('aria-label',label);
+      button.setAttribute('aria-label','定位'+label);
+      button.innerHTML=icon('focus');button.append(make('span','fixed-key-copy',name));
+      button.onclick=()=>{selected.add(row.key);sync();notify();locate?.(point);};
+      const chance=point.unobserved?'—':single?entry.total:fixedKeyPercent(row.probability);
+      line.append(check,button,make('span','fixed-key-rate',chance));host.append(line);
+    }
+    for(const entry of entries){
+      const {tpl,label,groups,rows,total}=entry;
+      if(rows.length===1){addPoint(tree.content,entry,rows[0],true);continue;}
+      const branch=groupSection('fixed-key-'+tpl,label,rows);
+      branch.section.classList.add('fixed-key-branch');
+      branch.toggle.replaceChildren(make('span','fixed-key-copy',label),make('small','fixed-key-count',rows.length));
+      branch.toggle.after(make('span','fixed-key-rate',total));
+      groups.forEach((group,i)=>{
+        if(groups.length>1){
+          branch.content.append(make('div','fixed-key-source',`第 ${i+1} 组 · ${fixedKeyPercent(group.probability)}`));
+        }
+        for(const row of group.rows)addPoint(branch.content,entry,row,false);
+      });
+      tree.content.append(branch.section);
     }
   }
   for(const [group,label] of [['container','可搜刮容器'],['loose','散落物资'],['quest','任务点位'],['poi','特殊点位']]){
     const rows=types.filter(t=>t.group===group).sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
     if(!rows.length)continue;
-    const {section,content,toggle}=groupSection(group,label,rows);
+    const {section,content,toggle}=groupSection(group,label,group==='loose'?leaves.filter(t=>t.group==='loose'):rows);
     if(group==='quest'){
       taskContent=content;taskToggle=toggle;
       taskTree=createTaskPointTree({host:content,index:taskIndex,selected,onChange:()=>{sync();notify();}});
@@ -106,15 +184,30 @@ export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,sele
         toys.section.classList.add('figurine-group');
         addOptions(toys.content,figurines);
         content.append(toys.section);
+        addFixedKeys(content);
       }
       addOptions(content,rows.filter(row=>!row.figurine));
     }
     (['quest','poi'].includes(group)?auxHost:host).append(section);
   }
-  function sync(){for(const [key,input] of checks)input.checked=selected.has(key);for(const {parent,rows} of parents.values()){const n=rows.filter(t=>selected.has(t.key)).length;parent.checked=n===rows.length;parent.indeterminate=n>0&&n<rows.length;}taskTree?.sync();}
+  function syncParent(parent,rows){
+    const n=rows.filter(t=>selected.has(t.key)).length;
+    parent.checked=n>0&&n===rows.length;parent.indeterminate=n>0&&n<rows.length;
+  }
+  function sync(){
+    for(const [key,input] of checks){
+      if(!families.has(key)){input.checked=selected.has(key);continue;}
+      syncParent(input,families.get(key));
+      // Item search also exposes the original, whole-family checkbox.
+      if(input.checked)selected.add(key);else selected.delete(key);
+    }
+    for(const {parent,rows} of parents.values())syncParent(parent,rows);
+    taskTree?.sync();
+  }
   sync();selection?.subscribe(sync);
-  function all(value,groups=['container','loose','quest','poi']){for(const t of types)if(groups.includes(t.group))value?selected.add(t.key):selected.delete(t.key);sync();}
-  return {selected,types,matches:p=>matchesPointTypes(members.get(p.id)||[],selected),
+  function all(value,groups=['container','loose','quest','poi']){for(const t of leaves)if(groups.includes(t.group))value?selected.add(t.key):selected.delete(t.key);sync();}
+  return {selected,types,keys:leaves.map(t=>t.key),fixedKeys,
+    matches:p=>matchesPointTypes(members.get(p.id)||[],selected),
     reset(){selected.clear();sync();notify();},
     quests(){all(true,['quest']);},
     taskIndex,
@@ -122,10 +215,10 @@ export function createPointTypesUI(data,host,onChange,{foldout,auxHost=host,sele
     selectTask(id,{exclusive=false}={}){if(exclusive)all(false,['quest']);const task=taskIndex.byTask.get(id);if(task)selectTaskObjectives(task.objectives,selected,true);else if(!id)all(true,['quest']);sync();notify();if(taskContent){taskContent.hidden=false;taskToggle.setAttribute('aria-expanded','true');taskTree.reveal(id);}},
     search:query=>taskIndex.search(query),
     renderSearch(host,entries){return createTaskPointTree({host,index:taskIndex,selected,entries,search:true,onChange:()=>{sync();notify();}});},
-    setType(key,value){value?selected.add(key):selected.delete(key);sync();notify();},
+    setType(key,value){selectType(key,value);sync();notify();},
     quick(category){selected.clear();const wanted=new Set(Object.entries(data.items).filter(([,i])=>i.category===category)
       .flatMap(([tpl])=>pointTypeKeys({kind:'loose',candidates:[{tpl}]},data,mapId)));
-      for(const t of types)if(wanted.has(t.key))selected.add(t.key);sync();},
+      for(const t of types)if(wanted.has(t.key))selectType(t.key,true);sync();},
     all
   };
 }

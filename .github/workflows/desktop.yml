@@ -45,6 +45,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:asset-data
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - run: npm run loot-search:data
+      - run: npm run perf:build
       - run: npm run stage --prefix desktop
       - run: node scripts/run-desktop-update-smoke.mjs
       - name: Smoke test isolated application twice (including persisted state)

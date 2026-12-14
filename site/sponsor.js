@@ -1,19 +1,15 @@
 const sponsorUrl='https://afdian.com/a/Redpred?utm_source=copylink&utm_medium=link';
 const header=document.querySelector('body > header');
-const title=header?.querySelector('h1,.tasks-brand,.brand');
+const title=header?.querySelector('.site-brand');
 
 if(header&&title&&!document.getElementById('openSponsor')){
   const button=document.createElement('button');
   button.id='openSponsor';button.className='sponsor-button';button.type='button';
   button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','sponsorDialog');button.setAttribute('aria-expanded','false');
   button.innerHTML='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>赞助</span>';
-  // Keep the title and its action together without changing the map header's
-  // existing responsive brand visibility or camera controls.
-  if(document.body.classList.contains('map-app'))header.querySelector('.brand').after(button);
-  else{
-    const group=document.createElement('div');group.className='sponsor-title';title.before(group);group.append(title,button);
-  }
-  header.classList.add('has-sponsor');
+  button.setAttribute('aria-label','赞助');
+  button.title='赞助';
+  header.append(button);
   const dialog=document.createElement('dialog');dialog.id='sponsorDialog';dialog.className='sponsor-dialog';
   dialog.setAttribute('aria-labelledby','sponsorTitle');
   dialog.innerHTML=`<div class="sponsor-dialog-head"><h2 id="sponsorTitle">赞助支持</h2><button type="button" data-close aria-label="关闭赞助窗口">×</button></div>

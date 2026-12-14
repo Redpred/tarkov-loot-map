@@ -39,13 +39,17 @@ async function verifiedJson(info,fetcher){
   if(bytes.byteLength!==info.bytes||await sha256(bytes)!==info.sha256)throw Error('BOSS 数据校验失败');
   return JSON.parse(new TextDecoder().decode(bytes));
 }
-export async function loadBossData({mapId,geometrySha256,source,fetcher=fetch}={}){
+export async function readBossResources(mapId,fetcher=fetch){
   const response=await fetcher('data/bosses/manifest.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw Error('BOSS 资料加载失败');
   const manifest=await response.json();
   if(manifest.version!==1)throw Error('BOSS 资料格式无效');
   const [catalog,map]=await Promise.all([verifiedJson(manifest.catalog,fetcher),mapId?verifiedJson(manifest.maps[mapId],fetcher):null]);
   if(catalog.version!==1||catalog.sourceCommit!==manifest.sourceCommit||catalog.eftBuild!==manifest.eftBuild)throw Error('BOSS 资料版本不符');
+  return {catalog,map,manifest};
+}
+export async function loadBossData({mapId,geometrySha256,source,fetcher=fetch,resources}={}){
+  const {catalog,map,manifest}=await (resources||readBossResources(mapId,fetcher));
   if(map&&(map.mapId!==mapId||map.version!==1||map.geometrySha256!==geometrySha256||map.sourceCommit!==source?.spt?.commit||map.eftBuild!==source?.atlas?.eftBuild))throw Error('BOSS 地图资料待更新');
   // Optional, separately versioned official snapshot; never replace geometry,
   // selection membership, old probabilities, or point coordinates with it.

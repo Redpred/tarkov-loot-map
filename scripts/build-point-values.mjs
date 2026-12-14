@@ -67,6 +67,9 @@ function itemModel(candidate,kind){
 }
 const outDir=path.join(root,'site/data/point-values');fs.mkdirSync(outDir,{recursive:true});
 const mapArg=process.argv.indexOf('--map'),maps=mapArg<0?Object.values(ATLAS_MAPS):[ATLAS_MAPS[process.argv[mapArg+1]]];
+const search=process.argv.includes('--loot-search')
+  ?(await import('./lib/loot-search-index.mjs')).createLootSearchBuilder(root,commit):null;
+if(search&&mapArg>=0)throw Error('Loot search must include all maps');
 const report=[];
 for(const map of maps){
   if(!map)throw new Error('Unknown map');
@@ -78,9 +81,11 @@ for(const map of maps){
   const rawStatics=Object.keys(sourceFiles).length?read(path.join(loc,'statics.json')):{containers:{}};
   const loose=data.points.filter(p=>p.kind==='loose').map(p=>({...p,disabled:/^christmas/i.test(p.sourceId)||!legacy&&p.forced&&/scourge/i.test(p.sourceId)||!p.forced&&!p.alwaysSpawn&&(config.looseLootBlacklist[map.spt]||[]).includes(p.sourceId)}));
   for(const [id,chance] of Object.entries(lootConfig.looseLootSpawnPointAdjustments[map.spt]||{})){const p=loose.find(p=>!p.forced&&p.sourceId===id);if(p)p.sourceWeight=chance;}
-  const selection=looseSelectionProbabilities(loose,{...data.spawnpointCount,multiplier:config.looseLootMultiplier[map.spt]??config.looseLootMultiplier.default,samples:4096});
+  const snapshot=search?read(path.join(outDir,map.id+'.json')):null;
+  if(snapshot&&(snapshot.source.commit!==commit||snapshot.source.atlasSHA256!==sha(dataFile)))throw Error('Rebuild point values for '+map.id);
+  const selection=search?null:looseSelectionProbabilities(loose,{...data.spawnpointCount,multiplier:config.looseLootMultiplier[map.spt]??config.looseLootMultiplier.default,samples:4096});
   const containers=data.points.filter(p=>p.kind==='container'),randomGroups=new Map(),containerP=new Map(),settings=config.containerRandomisationSettings;
-  for(const p of containers){
+  if(!search)for(const p of containers){
     if(!p.pool){containerP.set(p.id,null);continue;}
     if(christmasContainers.has(p.sourceId)){containerP.set(p.id,0);continue;}
     if(p.sourceWeight===1||p.alwaysSpawn||settings.containerTypesToNotRandomise.includes(p.containerTpl)||!settings.enabled||!Object.hasOwn(settings.maps,map.spt)){containerP.set(p.id,1);continue;}
@@ -110,10 +115,10 @@ for(const map of maps){
       model=intern(JSON.stringify(['container',p.pool,p.forcedItems]),()=>{
         const grid=templates[p.containerTpl]?._props?.Grids?.[0]?._props;
         return containerContents({items:candidates.map(c=>({...itemModel(c,'container'),weight:c.weight})),counts:pool.countDistribution,width:grid?.cellsH,height:grid?.cellsV,
-          forced:(p.forcedItems||[]).map(c=>itemModel(c,'container')),multiplier:config.staticLootMultiplier[map.spt]??config.staticLootMultiplier.default,allowDuplicates:config.allowDuplicateItemsInStaticContainers,fitAttempts:config.fitLootIntoContainerAttempts});
+          forced:(p.forcedItems||[]).map(c=>itemModel(c,'container')),multiplier:config.staticLootMultiplier[map.spt]??config.staticLootMultiplier.default,allowDuplicates:config.allowDuplicateItemsInStaticContainers,fitAttempts:config.fitLootIntoContainerAttempts,presence:Boolean(search)});
       });
     }else{
-      ({probability,error}=selection.get(p.id)||{probability:null});
+      if(!search)({probability,error}=selection.get(p.id)||{probability:null});
       let candidates=p.candidates||[];
       if(p.forced||p.alwaysSpawn){const source=(p.forced?raw.spawnpointsForced:raw.spawnpoints)[Number(p.id.split(':')[1])];const item=source?.template?.Items?.[0];if(item){const copy={...source,itemDistribution:[],template:{...source.template,Root:item._id}};candidates=looseCandidates(copy).candidates;}}
       candidates=candidates.filter(c=>!blocked.has(c.tpl));
@@ -124,6 +129,14 @@ for(const map of maps){
       model=intern(JSON.stringify(['loose',candidates]),()=>{
         if(candidates.length>1&&candidates.some(c=>c.weight==null))return {stock:null,coefficients:[],issues:['missing-weights']};
         const rows=normalized(candidates.map(c=>({...c,weight:c.weight??(candidates.length===1?1:0)}))),coefficients=new Map(),reasons=new Set();
+        if(search){
+          const chances=new Map();
+          for(const row of rows)if(!row.suppressed){
+            const children=config.tplsToStripChildItemsFrom.includes(row.tpl)?[]:row.included||[];
+            for(const tpl of new Set([row.tpl,...children.map(c=>c.tpl)]))chances.set(tpl,Math.min(1,(chances.get(tpl)||0)+row.weight));
+          }
+          return {chances};
+        }
         let stock=0;for(const row of rows){if(row.suppressed)continue;stock+=row.weight;const generated=itemModel(row,'loose');for(const [tpl,q] of generated.coefficients)coefficients.set(tpl,(coefficients.get(tpl)||0)+q*row.weight);generated.issues.forEach(code=>reasons.add(code));}
         return {stock:Math.min(1,stock),roots:stock,coefficients:[...coefficients],issues:[...reasons]};
       });
@@ -133,10 +146,17 @@ for(const map of maps){
     if(issues.includes('global-limit'))probability=null;
     points[p.id]={model,probability,error,issues};
   }
+  if(search){
+    await search.addMap(map,data,snapshot.points,points,models);
+    continue;
+  }
   const payload={schemaVersion:1,map:map.id,generatedAt:new Date().toISOString(),source:{commit,eftBuild:SPT_SOURCE.eftBuild,atlasSHA256:sha(dataFile),templatesSHA256:sha(path.join(SPT_DB,'templates/items.json')),modelSHA256:sha(new URL('./lib/point-value-model.mjs',import.meta.url)),builderSHA256:sha(new URL(import.meta.url)),files:sourceFiles,configs:Object.fromEntries(fs.readdirSync(configDir).map(f=>[f,sha(path.join(configDir,f))])),season:'inactive',containerMultiplicity:'one-physical-container',selectionSamples:4096,contentSamples:8192},models,points};
   // Stable significant digits keep sparse derived files compact, preserving tiny tails.
   const json=JSON.stringify(payload,(_,v)=>typeof v==='number'&&Number.isFinite(v)?Number(v.toPrecision(10)):v);
   fs.writeFileSync(path.join(outDir,map.id+'.json'),json);
   const stat={map:map.id,points:Object.keys(points).length,models:Object.keys(models).length,bytes:Buffer.byteLength(json),incomplete:Object.values(points).filter(p=>p.probability==null||p.issues.length||models[p.model]?.issues.length).length};report.push(stat);console.log(JSON.stringify(stat));
 }
+if(search)search.write();
+else {
 fs.mkdirSync(path.join(root,'work/point-value-20261016'),{recursive:true});fs.writeFileSync(path.join(root,'work/point-value-20261016/build-report.json'),JSON.stringify(report,null,2));
+}

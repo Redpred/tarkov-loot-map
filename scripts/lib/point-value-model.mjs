@@ -128,13 +128,18 @@ export function fillSlot(grid,width,slot){for(let y=slot.y;y<slot.y+slot.h;y++)f
 // Each group contains items indistinguishable to packing. At every simulated
 // prefix evaluate *all* next groups, not just the sampled item. Rare templates
 // retain their analytical share of the expected accepted draws.
-export function containerContents({items,counts,width,height,forced=[],multiplier=1,allowDuplicates=true,fitAttempts=3,samples=8192,seed=19}){
+export function containerContents({items,counts,width,height,forced=[],multiplier=1,allowDuplicates=true,fitAttempts=3,samples=8192,seed=19,presence=false}){
   const pool=normalized(items),distribution=normalized(counts.map(r=>({count:roundEven(r.count*multiplier),weight:r.relativeProbability}))),issues=[];
   if(!pool.length||!distribution.length||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)return {issues:['missing-content'],stock:null,coefficients:[]};
   if(pool.some(r=>!Number.isInteger(r.width)||!Number.isInteger(r.height)||r.width<1||r.height<1))return {issues:['unknown-size'],stock:null,coefficients:[]};
   const forcedIds=new Set(forced.map(r=>r.tpl)),groups=[];
   for(const item of pool){const skip=forcedIds.has(item.tpl),key=skip?'skip':`${item.width},${item.height}`;let group=groups.find(g=>g.key===key);if(!group){group={key,width:item.width,height:item.height,skip,weight:0,items:[]};groups.push(group);}group.weight+=item.weight;group.items.push(item);}
   const accepted=new Float64Array(groups.length),removedAccepted=new Float64Array(pool.length),forcedAccepted=new Float64Array(forced.length),rng=randomSeed(seed);let stock=0,roots=0,stockError=0;
+  // Presence counts a template at most once, independent of stack size. For
+  // repeated draws, integrate each template over accepted draws of its size
+  // group so very rare items do not disappear through sampling.
+  const firstDraws=presence?groups.map(()=>[]):null;
+  const firstRemoved=presence?new Float64Array(pool.length):null;
   for(const dist of distribution){
     if(!dist.count)continue;
     const removal=!allowDuplicates||dist.count>=pool.length;
@@ -147,29 +152,58 @@ export function containerContents({items,counts,width,height,forced=[],multiplie
         else if(failed>fitAttempts){stopped=true;break;}else failed++;
       }
       if(hasItem)expectedNonempty=1;
+      const taken=presence&&removal?new Set():null;
+      const groupCounts=presence&&!removal?new Uint32Array(groups.length):null;
       const available=removal?pool.map(i=>i.weight):null;
       for(let draw=0;draw<dist.count&&!stopped;draw++){
         if(removal){
           const total=available.reduce((a,b)=>a+b,0);if(!total)break;
           const slots=pool.map((item,i)=>available[i]&&!forcedIds.has(item.tpl)?findSlot(grid,width,height,item.width,item.height):null);
-          for(let i=0;i<pool.length;i++)if(slots[i]){const probability=available[i]/total;removedAccepted[i]+=dist.weight*probability/samples;if(!hasItem)expectedNonempty+=probability;}
+          for(let i=0;i<pool.length;i++)if(slots[i]){const probability=available[i]/total;removedAccepted[i]+=dist.weight*probability/samples;
+            if(presence&&!taken.has(pool[i].tpl))firstRemoved[i]+=dist.weight*probability/samples;
+            if(!hasItem)expectedNonempty+=probability;}
           const selected=weightedIndex(available,rng),item=pool[selected],slot=slots[selected];
           // Money templates are the source's never-remove whitelist, even on
           // this branch. Ammunition is not on that whitelist.
           if(!item.money)available[selected]=0;
           if(forcedIds.has(item.tpl))continue;
-          if(slot){fillSlot(grid,width,slot);hasItem=true;}else if(failed>fitAttempts)stopped=true;else failed++;
+          if(slot){fillSlot(grid,width,slot);hasItem=true;taken?.add(item.tpl);}else if(failed>fitAttempts)stopped=true;else failed++;
           continue;
         }
         const slots=groups.map(g=>g.skip?null:findSlot(grid,width,height,g.width,g.height));
-        for(let i=0;i<groups.length;i++)if(slots[i]){accepted[i]+=dist.weight*groups[i].weight/samples;if(!hasItem)expectedNonempty+=groups[i].weight;}
+        for(let i=0;i<groups.length;i++)if(slots[i]){
+          const mass=dist.weight*groups[i].weight/samples;
+          accepted[i]+=mass;
+          if(presence){
+            const j=groupCounts[i],bins=firstDraws[i];
+            bins[j]=(bins[j]||0)+mass;
+          }
+          if(!hasItem)expectedNonempty+=groups[i].weight;
+        }
         const selected=weightedIndex(groups.map(g=>g.weight),rng),g=groups[selected],slot=slots[selected];
         if(g.skip)continue;
+        if(slot&&presence)groupCounts[selected]++;
         if(slot){fillSlot(grid,width,slot);hasItem=true;}else if(failed>fitAttempts)stopped=true;else failed++;
       }
       nonemptySum+=expectedNonempty;nonempty2+=expectedNonempty**2;
     }
     stock+=dist.weight*nonemptySum/samples;stockError+=dist.weight*1.96*Math.sqrt(Math.max(0,nonempty2/samples-(nonemptySum/samples)**2)/samples);
+  }
+  if(presence){
+    const chances=new Map();
+    const add=(tpl,p)=>chances.set(tpl,Math.min(1,(chances.get(tpl)||0)+p));
+    groups.forEach((g,i)=>{
+      if(g.skip)return;
+      const shares=new Map();
+      for(const item of g.items)shares.set(item.tpl,(shares.get(item.tpl)||0)+item.weight/g.weight);
+      for(const [tpl,q] of shares){
+        // A first occurrence on draw k requires k-1 earlier misses.
+        add(tpl,firstDraws[i].reduce((sum,mass,k)=>sum+mass*q*(1-q)**k,0));
+      }
+    });
+    pool.forEach((item,i)=>add(item.tpl,firstRemoved[i]));
+    forced.forEach((item,i)=>chances.set(item.tpl,Math.max(chances.get(item.tpl)||0,forcedAccepted[i])));
+    return {chances};
   }
   const coefficients=new Map(),unknown=new Map();
   const add=(item,n)=>{if(!(n>0))return;roots+=n;for(const [tpl,q] of item.coefficients||[])if(q>0)coefficients.set(tpl,(coefficients.get(tpl)||0)+n*q);for(const code of item.issues||[])unknown.set(code,(unknown.get(code)||0)+n);};

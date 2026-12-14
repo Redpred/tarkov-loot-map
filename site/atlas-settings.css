@@ -5,7 +5,7 @@
 .settings-tabs-desktop{--settings-tab-columns:5}
 .settings-footer[hidden]{display:none}
 .settings-tabs button{min-height:38px;padding:6px 4px;font-size:12px;line-height:1.3}
-.settings-tabs button[aria-selected=true]{background:#b5a16a24;border-color:#8b794a;color:var(--gold-bright)}
+.settings-tabs button[aria-selected=true]{background:#ff804524;border-color:var(--accent);color:var(--gold-bright)}
 .settings-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px}
 .view-dialog[open] .settings-pane>fieldset{min-width:0;margin:8px 0 12px;padding:10px 14px 12px}
 .setting-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,60%);align-items:center;gap:8px;margin:6px 0}
@@ -19,7 +19,7 @@
 .settings-section{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .settings-section h3{font-size:13px;margin:0}
 .view-dialog[open] button.settings-info{flex:none;width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;color:var(--gold-bright);font-size:12px;line-height:1;vertical-align:middle}
-.settings-tip{position:fixed;inset:auto;z-index:3;margin:0;padding:9px 11px;width:max-content;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;background:#25261d;color:var(--text);border:1px solid #83734c;border-radius:5px;box-shadow:0 8px 24px #0009;font:12px/1.55 var(--sans)}
+.settings-tip{position:fixed;inset:auto;z-index:3;margin:0;padding:9px 11px;width:max-content;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;background:var(--surface);color:var(--text);border:1px solid var(--edge);border-radius:5px;box-shadow:0 8px 24px #0009;font:12px/1.55 var(--sans)}
 .settings-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
 .settings-footer button{flex:none}
 .view-dialog .settings-footer .hint{margin:0}
@@ -41,7 +41,7 @@
   .view-dialog[open] button.settings-info{width:30px;height:30px;min-height:30px}
   .map-cache-rows{grid-template-columns:1fr}
 }
-.resource-location-dialog{color:var(--text,#e8eee8);background:var(--panel,#17252c);border:1px solid var(--line,#42535a);border-radius:12px;padding:24px;width:min(560px,calc(100vw - 36px));max-height:90dvh;overflow:auto;box-sizing:border-box;line-height:1.7}.resource-location-dialog::backdrop{background:#000a}.resource-location-dialog h2{font-size:20px;margin:0 0 16px}.resource-location-dialog p{font-size:14px;overflow-wrap:anywhere}.resource-location-dialog .hint{font-size:12px;color:var(--muted,#a8b9b3)}.resource-location-dialog details{margin-top:18px}.resource-location-dialog summary{cursor:pointer;font-size:13px}.resource-location-actions{display:flex;flex-wrap:wrap;gap:8px}.resource-location-actions button{min-height:42px;padding:8px 14px;border:1px solid var(--line,#496254);border-radius:5px;background:#283e34;color:inherit;cursor:pointer}.resource-location-actions button:disabled{opacity:.6;cursor:wait}.resource-location-dialog [hidden]{display:none!important}
+.resource-location-dialog{color:var(--text,#e8eee8);background:var(--panel,#17252c);border:1px solid var(--line,#42535a);border-radius:12px;padding:24px;width:min(560px,calc(100vw - 36px));max-height:90dvh;overflow:auto;box-sizing:border-box;line-height:1.7}.resource-location-dialog::backdrop{background:#000a}.resource-location-dialog h2{font-size:20px;margin:0 0 16px}.resource-location-dialog p{font-size:14px;overflow-wrap:anywhere}.resource-location-dialog .hint{font-size:12px;color:var(--muted,#a8b9b3)}.resource-location-dialog details{margin-top:18px}.resource-location-dialog summary{cursor:pointer;font-size:13px}.resource-location-actions{display:flex;flex-wrap:wrap;gap:8px}.resource-location-actions button{min-height:42px;padding:8px 14px;border:1px solid var(--line,#496254);border-radius:5px;background:var(--surface);color:inherit;cursor:pointer}.resource-location-actions button:disabled{opacity:.6;cursor:wait}.resource-location-dialog [hidden]{display:none!important}
 .details .poi-original-name{margin:-5px 0 12px;color:#9aafbe;font-size:12px;line-height:1.5}
 .view-dialog .performance-grid select{margin-top:0}
 .icon-workspace[open]{width:min(1180px,97vw);height:min(850px,94dvh);padding:20px;gap:0}
@@ -64,7 +64,7 @@
 .icon-target>img{width:34px;height:34px;object-fit:contain;flex-shrink:0}
 .icon-target>span{font-size:11px;overflow-wrap:anywhere;min-width:0}
 .icon-target small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
-.icon-target[aria-pressed=true]{border-color:#8eae8a;background:#2e4235}
+.icon-target[aria-pressed=true]{border-color:var(--muted);background:#2e4235}
 .icon-workspace .icon-grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));flex:1;overflow:auto;min-height:0;max-height:none;scrollbar-gutter:stable}
 .icon-workspace .icon-option{height:96px}
 .icon-workspace .icon-browser-tools{flex-shrink:0}
@@ -73,3 +73,52 @@
 .icon-workspace .icon-choice>img{width:38px;height:38px;border:0;background:none}
 .icon-workspace [hidden]{display:none!important}
 @media(max-width:700px){.icon-workspace[open]{padding:12px;width:98vw;height:96dvh}.icon-workspace .icon-workspace-body{grid-template-columns:minmax(135px,34%) minmax(0,1fr);gap:9px}.icon-target-panel{padding-right:7px}.icon-target{gap:5px;padding:5px}.icon-target>img{width:27px;height:27px}.icon-workspace-toolbar{gap:8px;align-items:flex-start}.icon-workspace-toolbar>span{font-size:9px}.icon-map-dropdown{min-width:155px}.icon-workspace .icon-grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.icon-workspace .icon-browser-tools{flex-wrap:wrap;gap:5px}.icon-workspace .icon-browser-tools input{width:100%;flex-basis:100%}.icon-workspace .icon-browser-tools select{max-width:none;width:100%}.icon-workspace .icon-choice>div{min-width:0}.icon-editor-footer>div{display:flex;gap:3px;flex-wrap:wrap}.icon-targets details>summary{font-size:10px}.icon-workspace .icon-choice{flex-wrap:nowrap}.icon-workspace .icon-choice button{font-size:10px}}
+
+/* One scroll surface for each category, with persistent navigation. */
+body #viewSettings[open]{
+  display:grid;grid-template-columns:156px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  width:min(836px,95vw);height:min(680px,90dvh);max-height:90dvh;
+  padding:0;border:1px solid #3c4652;border-radius:16px;background:var(--panel);overflow:hidden;
+  color:var(--text);box-shadow:0 22px 80px #0009;
+}
+#viewSettings .view-dialog-head{grid-column:1/-1;background:var(--panel);padding:12px 17px 12px 22px;border-bottom:1px solid var(--line)}
+#viewSettings .view-dialog-head h2{font-size:19px;margin:0}
+#viewSettings #closeViewSettings{font:23px/1 var(--sans);background:none;width:38px;min-height:38px;padding:0;border:0;color:var(--muted)}
+#viewSettings #closeViewSettings:hover{color:var(--text);background:var(--hover)}
+#viewSettings .settings-tabs{grid-row:2/-1;display:flex;align-items:stretch;flex-direction:column;gap:5px;margin:0;padding:18px 10px;border-right:1px solid var(--line);background:#13191f}
+#viewSettings .settings-tabs button{display:flex;align-items:center;gap:9px;justify-content:flex-start;font:600 13px var(--sans);border-radius:8px;background:transparent;color:var(--muted);border-color:transparent;padding:12px}
+#viewSettings .settings-tabs button:hover{background:var(--hover);color:var(--text)}
+#viewSettings .settings-tabs button[aria-selected=true]{background:var(--tint);color:var(--bright)}
+#viewSettings .settings-body{padding:15px 22px 20px;grid-area:2/2}
+#viewSettings .settings-pane:not([hidden]){animation:open-dialog .18s var(--ease)}
+#viewSettings input[type=range]{accent-color:var(--accent)}
+#viewSettings .settings-pane>fieldset{background:#1b222b;border:1px solid var(--line);border-radius:10px;margin:5px 0 16px;padding:12px 16px 14px}
+#viewSettings .settings-pane legend{font-size:14px;color:var(--label);font-weight:600}
+#viewSettings .settings-pane label{font-size:13px;line-height:1.65;color:var(--label)}
+#viewSettings .settings-pane .check{min-height:32px;cursor:pointer}
+#viewSettings input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+#viewSettings :is(select,input[type=number]){border-radius:7px;border-color:#364250;min-height:40px;font-size:13px;background-color:var(--field);color:var(--text)}
+#viewSettings .settings-footer{grid-area:3/2;margin:0;padding:12px 20px}
+#viewSettings .settings-footer button{font-size:12px;min-height:36px}
+#viewSettings .settings-info{background:var(--surface);border-color:#415061;color:var(--label)}
+#viewSettings .hint{color:var(--muted);font-size:12px}
+.map-app dialog.resource-location-dialog{border-radius:15px;width:min(480px,94vw);padding:24px;color:var(--text);background:var(--panel);border:1px solid #455161}
+.resource-location-dialog [data-location-description]{font-size:16px;font-weight:700;margin-bottom:0}
+.resource-location-dialog [data-location-size]{margin:4px 0}
+.resource-location-dialog [data-location-status]:empty{display:none}
+.resource-location-dialog [data-location-status]{color:var(--bright)}
+.resource-location-dialog .resource-location-actions{display:grid;gap:9px;margin-top:20px}
+.resource-location-dialog .resource-location-actions button{font-size:14px;color:var(--label);border-radius:8px;border:1px solid #3a4654;background:var(--surface);min-height:46px}
+.resource-location-dialog .resource-location-actions button:hover{background:var(--hover)}
+.resource-location-dialog .resource-location-actions button:nth-child(1 of :not([hidden])){background:var(--accent);color:#13171d;border-color:var(--accent);font-weight:700}
+@media(max-width:680px),(max-height:510px){
+  body #viewSettings[open]{grid-template: auto auto minmax(0,1fr) auto / minmax(0,1fr);height:min(780px,96dvh);max-height:96dvh}
+  #viewSettings .view-dialog-head{padding:6px 12px}
+  #viewSettings .settings-tabs{grid-area:2/1;flex-direction:row;gap:2px;padding:6px;border:0}
+  #viewSettings .settings-tabs button{flex:1;justify-content:center;padding:6px 2px;font-size:12px;min-height:40px}
+  #viewSettings .settings-tabs .ui-icon{display:none}
+  #viewSettings .settings-body{grid-area:3/1;padding:10px}
+  #viewSettings .settings-pane>fieldset{padding-inline:10px}
+  #viewSettings .settings-footer{grid-area:4/1;padding:8px 12px}
+  #viewSettings :is(select,input[type=number]){min-height:44px;font-size:16px}
+}

@@ -33,14 +33,15 @@
     "building-cuts:prepare": "node scripts/build-building-cut-seeds.mjs",
     "test:building-cuts": "node --test scripts/tests/atlas-building-cuts.test.mjs",
     "loot:categories": "node scripts/build-loot-categories.mjs",
-    "test:loot-categories": "node --test scripts/tests/atlas-loot-categories.test.mjs",
+    "test:loot-categories": "node --test scripts/tests/atlas-loot-categories.test.mjs scripts/tests/atlas-fixed-keys.test.mjs",
     "loot:prepare": "node scripts/prepare-loot-scanner.mjs",
     "test:loot": "node --test scripts/tests/loot-scanner.test.mjs",
     "start": "node scripts/serve.mjs",
+    "perf:build": "node scripts/build-compact-maps.mjs && node scripts/build-fast-pages.mjs",
     "project:status": "node scripts/project-status.mjs",
     "runtime:data": "node scripts/build-runtime-resources.mjs",
     "runtime:verify": "node scripts/verify-runtime-resources.mjs",
-    "test:runtime": "node --test scripts/tests/runtime-precompute.test.mjs scripts/tests/runtime-spatial.test.mjs",
+    "test:runtime": "node --test scripts/tests/compact-map.test.mjs scripts/tests/runtime-precompute.test.mjs scripts/tests/runtime-spatial.test.mjs",
     "atlas:previews": "node scripts/capture-map-previews.mjs",
     "test:previews": "node scripts/verify-map-previews.mjs",
     "test:scenery": "node scripts/run-atlas-python.mjs scripts/tests/atlas-scenery.test.py",
@@ -83,6 +84,8 @@
     "test:atlas-regions": "node --test scripts/tests/atlas-regions.test.mjs scripts/tests/atlas-region-customization.test.mjs",
     "ammo:data": "node scripts/build-ammo-catalog.mjs",
     "test:ammo": "node --test scripts/tests/atlas-ammo-search.test.mjs scripts/tests/atlas-item-index.test.mjs",
+    "loot-search:data": "node scripts/build-point-values.mjs --loot-search",
+    "test:loot-search": "node --test scripts/tests/loot-search.test.mjs",
     "point-values:data": "node scripts/build-point-values.mjs",
     "test:point-values": "node --test scripts/tests/point-values.test.mjs",
     "encyclopedia:data": "node scripts/build-encyclopedia.mjs",
@@ -111,6 +114,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "esbuild": "0.25.12",
     "fake-indexeddb": "^6.2.5",
     "meshoptimizer": "1.3.0"
   }

@@ -29,6 +29,7 @@ import { SceneCollision } from './atlas-collision.js';
 import { createFirstPerson } from './atlas-first-person.js';
 import { createFloatingLayout,bindFirstPersonDetailsWheel,COMPACT_LAYOUT_QUERY } from './atlas-layout.js';
 import { createPointTypesUI,POI_TYPES } from './atlas-point-types.js';
+import {buildFixedKeyIndex,fixedKeyPercent} from './atlas-fixed-keys.js';
 import { createRegionLabels } from './atlas-region-labels.js';
 import {previewMinimapTransform} from './atlas-minimap.js';
 import {renderPixelRatio,limitMarkers} from './atlas-performance.js';
@@ -52,10 +53,10 @@ import {createAmmoTree} from './atlas-ammo-tree.js';
 import {createHeightRange} from './atlas-height-range.js';
 import {volumesFor} from './atlas-volumes.js';
 import {createVolumeLayer} from './atlas-volume-layer.js';
-import {attachMapVolumes} from './atlas-volume-data.js';
+import {attachMapVolumes,readMapVolumes} from './atlas-volume-data.js';
 import {createBuildingCutUniforms} from './atlas-building-cut-shader.js';
 import {createBuildingCutView} from './atlas-building-cut-view.js';
-import {loadBossData,attachBossPoints} from './boss-data.js';
+import {readBossResources,loadBossData,attachBossPoints} from './boss-data.js';
 import {createMapBosses} from './atlas-bosses.js';
 import {createScreenshotLocationUI} from './atlas-screenshot-location-ui.js';
 import {screenshotWithinBounds} from './atlas-screenshot-location.js';
@@ -74,7 +75,8 @@ $('mapSwitch').innerHTML=Object.values(ATLAS_MAPS).map(m=>`<option value="${m.id
 $('mapSwitch').value=MAP.id;
 document.querySelector('[data-task-nav]').href=`tasks.html?map=${MAP.id}`;
 $('mapSwitch').onchange=()=>{location.href=atlasMapHref($('mapSwitch').value);};
-fetch('data/atlas-catalog.json').then(r=>r.ok?r.json():null).then(catalog=>{
+const catalogPromise=fetch('data/atlas-catalog.json').then(r=>r.ok?r.json():null);
+catalogPromise.then(catalog=>{
   for(const map of catalog?.maps||[]){
     const option=[...$('mapSwitch').options].find(o=>o.value===map.id);
     if(option&&map.id!==MAP.id){option.disabled=!map.ready;option.textContent=map.name+(map.ready?'':'（准备中）');}
@@ -85,13 +87,15 @@ const layout=createFloatingLayout(MAP.id);
 const interfaceKey=mapInterfaceKey(MAP.id),savedInterface=readPagePreferences(interfaceKey);
 let cameraScene,cameraSaveTimer;
 let pointTypes,itemSearch,myTasks,mapKeys,mapFilters,mapItemIndex,ammoTree,heightRange,bossUI,bossData;
+let pointLayer,linkedLoot=null;
 let previousHeight=null;
 const buildingCutView=createBuildingCutView(),buildingCutGPU=createBuildingCutUniforms();
 const pointSelection=createPointSelection(MAP.id);
 const poiOutlines=new THREE.Group();
 const pointVolumes=createVolumeLayer(),regionVolumes=createVolumeLayer({region:true});
 const bossRanges=createVolumeLayer();
-const requestedFloor=new URL(location.href).searchParams.get('floor');
+const entryParams=new URL(location.href).searchParams;
+const requestedFloor=entryParams.get('floor')||(entryParams.has('lootPoint')?'first':null);
 const state={data:null,visible:[],selected:null,entryPoint:null,band:'all',cut:MAP.maxHeight,mode:!requestedFloor&&savedInterface.camera?.mode==='orbit'?'orbit':'top',groups:[],geometry:Boolean(requestedFloor)||savedInterface.geometry!==false,heading:DEFAULT_HEADING,markerStyle:'icons',markerSize:26};
 $('cutHeight').min=MAP.minHeight;$('cutHeight').max=MAP.maxHeight;$('cutHeight').value=state.cut;
 const requestedQuality=selectedCacheQuality();
@@ -164,18 +168,17 @@ const firstPerson=createFirstPerson({canvas:renderer.domElement,settings:viewSet
   onChange:()=>{if(firstPerson.mode){camera=firstPerson.camera;const e=new THREE.Euler().setFromQuaternion(camera.quaternion,'YXZ');updateHeading(e.y);sectorStreamer?.update();invalidate();}},onNotice:notice});
 bindFirstPersonDetailsWheel({surface:viewport,details:$('details'),isActive:()=>Boolean(firstPerson.mode)&&!document.querySelector('dialog[open]')});
 document.querySelector('.map-tools').insertAdjacentHTML('beforeend','<button id="flyView">自由飞行</button><button id="openViewSettings">设置</button>');
-document.querySelector('.map-panel').insertAdjacentHTML('beforeend','<div id="navigationStatus" role="status"></div><div id="firstPersonHud" hidden><span id="playerPosition"></span><button id="lockLook">锁定鼠标</button><button id="leaveFirstPerson">退出第一人称</button></div><span id="firstPersonCrosshair" hidden>+</span>');
+document.querySelector('.map-panel').insertAdjacentHTML('beforeend','<div id="navigationStatus" role="status"></div><div id="firstPersonHud" hidden><span id="playerPosition"></span><button id="lockLook">锁定鼠标</button><button id="leaveFirstPerson">退出第一人称</button></div>');
+$('mapSurface').insertAdjacentHTML('beforeend','<span id="firstPersonCrosshair" hidden>+</span>');
 const tapTracker=createMapTapTracker(),measurementRightTap=createMapTapTracker(2),doubleTapTracker=createPointDoubleTapTracker();
 const measurements=createMeasurementLayer({scene,viewport});
 let measuring=false;
-let pointTapTimer=null;
-function cancelPointTap(){clearTimeout(pointTapTimer);pointTapTimer=null;}
-function resetPointGestures(){tapTracker.reset();measurementRightTap.reset();doubleTapTracker.reset();cancelPointTap();}
+function resetPointGestures(){tapTracker.reset();measurementRightTap.reset();doubleTapTracker.reset();}
 const touchNavigation=createTouchNavigation({parent:document.querySelector('.map-panel'),canvas:renderer.domElement,onMove:input=>{firstPerson.setTouchMovement(input);if(firstPerson.touchMoving)resetPointGestures();}});
 window.addEventListener('blur',resetPointGestures);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointGestures();flushCamera();}});
-document.addEventListener('pointerdown',e=>{cancelPointTap();if(e.target!==renderer.domElement)doubleTapTracker.reset();},true);
-renderer.domElement.addEventListener('wheel',()=>{doubleTapTracker.reset();cancelPointTap();},{passive:true});
+document.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)doubleTapTracker.reset();},true);
+renderer.domElement.addEventListener('wheel',()=>{doubleTapTracker.reset();},{passive:true});
 const viewUI=createViewSettingsUI({map:MAP,settings:viewSettings,onChange:key=>{
   if(key==='reset')manualPivot=null;
   state.markerSize=viewSettings.markerSize;state.markerStyle=viewSettings.markerStyle;$('markerSizeValue').value=state.markerSize+' px';$('markerLegend').hidden=state.markerStyle==='icons';
@@ -186,7 +189,13 @@ const viewUI=createViewSettingsUI({map:MAP,settings:viewSettings,onChange:key=>{
 },onPick:()=>{modelEditor?.close();if(measuring)setMeasuring(false);if(firstPerson.mode)leaveFirstPerson('orbit');pickingPivot=true;notice('点击场景表面设为旋转中心；Esc 取消。');renderer.domElement.style.cursor='crosshair';},onFocus:()=>{if(firstPerson.mode)leaveFirstPerson('orbit');preparePivot(true);},onPause:()=>sectorStreamer?.togglePause()});
 viewUI.enableFirstPerson();
 const modelEditing=false;
-const mapUI=installMapUI({map:MAP,layout,modelEditing,isFirstPerson:()=>Boolean(firstPerson.mode),onSkinChange:applyMapSkin,onFilterMode:mode=>{itemSearch?.close();if(mode==='value')mapFilters?.activate();refreshFilter();}});
+const mapUI=installMapUI({map:MAP,layout,modelEditing,
+  zoom(factor){
+    if(firstPerson.mode)return;
+    camera.zoom=THREE.MathUtils.clamp(camera.zoom*factor,controls.minZoom,controls.maxZoom);
+    camera.updateProjectionMatrix();controls.update();syncOverviewZoom();
+    queueCameraSave();sectorStreamer?.update();invalidate();
+  },isFirstPerson:()=>Boolean(firstPerson.mode),onSkinChange:applyMapSkin,onFilterMode:mode=>{itemSearch?.close();if(mode==='value')mapFilters?.activate();refreshFilter();}});
 const modelEditor=modelEditing?createModelEditor({button:$('editModels'),map:MAP.id,quality:requestedQuality,world:gameWorld,viewport,camera:()=>camera,groups:()=>state.groups,
   initialBox:()=>{
     const c=controls.target,r=THREE.MathUtils.clamp((camera.top-camera.bottom)/camera.zoom*.07,.5,24);
@@ -232,11 +241,18 @@ function updateOrbitFrustum(aspect){
   orbitCamera.zoom=Math.min(orbitCamera.zoom,controls.maxZoom);
   orbitCamera.updateProjectionMatrix();
 }
+let fittedView=null;
+function atFittedView(){
+  return fittedView&&flatMode()&&orbitCamera.zoom===fittedView.zoom
+    &&controls.target.distanceToSquared(fittedView.target)<1e-9
+    &&orbitCamera.position.distanceToSquared(fittedView.position)<1e-9;
+}
 function rememberCamera(){
   clearTimeout(cameraSaveTimer);cameraSaveTimer=null;
   if(!cameraScene||firstPerson.mode)return;
   const view={scene:cameraScene,mode:state.mode,position:orbitCamera.position.toArray(),target:controls.target.toArray(),zoom:orbitCamera.zoom};
   if(atSceneOverview())view.overview=true;
+  if(atFittedView())view.fitted=true;
   savePagePreferences(interfaceKey,{camera:view});
 }
 function queueCameraSave(){
@@ -247,7 +263,7 @@ function flushCamera(){if(cameraSaveTimer)rememberCamera();}
 function restoreCamera(sceneVersion){
   const view=requestedFloor?null:savedInterface.camera;
   const vector=value=>Array.isArray(value)&&value.length===3&&value.every(n=>Number.isFinite(n)&&Math.abs(n)<100000);
-  if(sceneVersion&&view?.scene===sceneVersion&&vector(view.position)&&vector(view.target)&&Number.isFinite(view.zoom)&&view.zoom>0){
+  if(!view?.fitted&&sceneVersion&&view?.scene===sceneVersion&&vector(view.position)&&vector(view.target)&&Number.isFinite(view.zoom)&&view.zoom>0){
     const offset=view.position.map((value,i)=>value-view.target[i]);
     if(Math.hypot(...offset)>.01){
       orbitCamera.position.fromArray(view.position);controls.target.fromArray(view.target);
@@ -282,7 +298,10 @@ function syncGeometryButton(){
   const button=$('toggleGeometry');
   button.classList.toggle('active',state.geometry);
   button.setAttribute('aria-pressed',String(state.geometry));
-  button.title=state.geometry?'隐藏场景':'显示场景';
+  const name=flatMode()?'底图':'场景';
+  button.title=(state.geometry?'隐藏':'显示')+name;
+  button.setAttribute('aria-label',button.title);
+  button.querySelector('span').textContent=name;
 }
 function setGeometryVisible(visible){
   if(!visible)modelEditor?.close();
@@ -298,11 +317,12 @@ function syncRenderResolution(){
 }
 function applySceneQuality(groups=state.groups){
   syncRenderResolution();
-  const textures=new Set();
+  const textures=new Set(),materials=new Set();
   for(const group of groups){
     group.mesh.visible=group.mesh.count>0&&(viewSettings.showDecals||group.mesh.material.userData.atlasRole!=='decal');
-    for(const uniform of Object.values(group.mesh.material.uniforms||{}))if(uniform.value?.isTexture)textures.add(uniform.value);
+    materials.add(group.mesh.material);
   }
+  for(const material of materials)for(const uniform of Object.values(material.uniforms||{}))if(uniform.value?.isTexture)textures.add(uniform.value);
   const anisotropy=Math.min(viewSettings.anisotropy,renderer.capabilities.getMaxAnisotropy());
   for(const texture of textures)if(texture.anisotropy!==anisotropy){texture.anisotropy=anisotropy;texture.needsUpdate=true;}
 }
@@ -339,8 +359,9 @@ controls.addEventListener('change',()=>{if(!firstPerson.mode){syncOverviewZoom()
 function resizeViewport(){
   const w=viewport.clientWidth,h=viewport.clientHeight;
   if(pageSuspended||!w||!h)return;
+  const refit=atFittedView();
   renderer.setSize(w,h);
-  updateOrbitFrustum(w/h);syncOverviewZoom();
+  if(refit)fit();else{updateOrbitFrustum(w/h);syncOverviewZoom();}
   firstPerson.camera.aspect=w/h;firstPerson.camera.updateProjectionMatrix();
   sectorStreamer?.update();invalidate();
 }
@@ -355,17 +376,33 @@ function title(p){
   return root.length===1?itemName(root[0].tpl):`散落物资 · ${new Set(root.map(c=>c.tpl)).size} 种候选`;
 }
 function syncHeightControls(){
+  syncGeometryButton();
   const flat=flatMode(),host=$('floors');
-  host.hidden=!flat;
+  const bar=$('floorBar');
+  host.hidden=bar.hidden=!flat;
   $('cutControls').hidden=flat;
   const label=flat?'楼层':'高度剖切';
   $('heightTitle').textContent=label;
   $('heightButtonLabel').textContent=label;
+  $('currentFloor').textContent=flat?(mapFloors.find(f=>f.id===flatFloor)?.name||''):'';
   if(!flat || !floorMap)return;
   if(!host.childElementCount){
     host.innerHTML=mapFloors.map(({id,name})=>`<button type="button" data-floor="${id}">${name}</button>`).join('');
   }
-  for(const button of host.children){
+  if(!bar.childElementCount){
+    bar.replaceChildren(...Array.from(host.children,button=>{
+      const copy=button.cloneNode(true);
+      // Keep the full floor names in the dialog and for assistive technology.
+      if(mapFloors.length>7){
+        copy.title=button.textContent;
+        copy.setAttribute('aria-label',button.textContent);
+        copy.textContent=button.textContent.replace(/^地下\s*(\d+)\s*层$/,'B$1').replace(/^(\d+)\s*层$/,'$1F');
+      }
+      return copy;
+    }));
+    bar.onclick=e=>{if(e.target.dataset.floor)setFactoryFloor(e.target.dataset.floor);};
+  }
+  for(const button of [...host.children,...bar.children]){
     const selected=button.dataset.floor===flatFloor;
     button.classList.toggle('active',selected);
     button.setAttribute('aria-pressed',String(selected));
@@ -460,7 +497,8 @@ function leaveFirstPerson(mode=previousMode){
   if(floorMap)syncFactoryView();
   firstPersonUI();updateGeometry();refresh();notice('');
 }
-function fit(){
+function fit({framePanels=true}={}){
+  fittedView=null;
   if(firstPerson.mode)leaveFirstPerson(previousMode);
   let ps=state.data.points.filter(p=>p.kind!=='poi'&&p.position && !p.outsideClientEnvelope).map(p=>unityToView(p.position));
   if(!ps.length)ps=state.data.points.filter(p=>p.position&&!p.outsideClientEnvelope).map(p=>unityToView(p.position));
@@ -483,7 +521,19 @@ function fit(){
   camera.position.copy(center).add(new THREE.Vector3().setFromSphericalCoords(250,phi,theta));
   controls.target.copy(center);controls.minPolarAngle=state.mode==='top'?.00001:.05;controls.maxPolarAngle=state.mode==='top'?.00001:Math.PI/2-.02;
   updateOrbitFrustum(viewport.clientWidth/viewport.clientHeight);
-  controls.update();syncOverviewZoom(false);invalidate();
+  controls.update();
+  if(framePanels&&flatMode()&&floorMap){
+    // Keep the old frustum as the basis of persisted zoom and manual navigation.
+    const frame=layout.overview(viewport),{min,max}=floorMap.visibleBounds;
+    const units=1.04*Math.max((max[0]-min[0])/frame.width,(max[2]-min[2])/frame.height);
+    camera.zoom=THREE.MathUtils.clamp(initialSpan/(viewport.clientHeight*units),controls.minZoom,controls.maxZoom);
+    const pan=new THREE.Vector3(-frame.x,frame.y,0).applyQuaternion(camera.quaternion)
+      .multiplyScalar(initialSpan/(camera.zoom*viewport.clientHeight));
+    controls.target.add(pan);camera.position.add(pan);
+    camera.updateProjectionMatrix();controls.update();
+    fittedView={zoom:camera.zoom,target:controls.target.clone(),position:camera.position.clone()};
+  }
+  syncOverviewZoom(false);invalidate();
 }
 function setMode(mode){
   if(mode==='top')modelEditor?.close();
@@ -491,7 +541,7 @@ function setMode(mode){
   if(firstPerson.mode){leaveFirstPerson(mode);return;}
   if(floorMap&&mode===state.mode)return;
   const target=controls.target.clone(),span=initialSpan/camera.zoom,showOverview=atSceneOverview();
-  state.mode=mode;$('topView').classList.toggle('active',mode==='top');$('orbitView').classList.toggle('active',mode==='orbit');fit();
+  state.mode=mode;$('topView').classList.toggle('active',mode==='top');$('orbitView').classList.toggle('active',mode==='orbit');fit({framePanels:false});
   const delta=target.sub(controls.target);camera.position.add(delta);controls.target.add(delta);camera.zoom=THREE.MathUtils.clamp(showOverview?controls.minZoom:initialSpan/span,controls.minZoom,controls.maxZoom);
   camera.updateProjectionMatrix();controls.update();syncOverviewZoom(showOverview);
   if(floorMap)syncFactoryView();invalidate();
@@ -532,11 +582,11 @@ function itemIconHtml(tpl){
 async function applyIconSettings(batch,persist=true){
   const next=batch[MAP.id];
   if(!next){if(persist)saveMapIconSettings(localStorage,batch,ATLAS_MAPS,markerIcons.manifest.entries);return;}
-  const resolved=new Map(state.data.points.map(p=>[p.id,resolveMarker(p,baseMarkerDescriptors.get(p.id),next,markerIcons.manifest.entries)]));
+  const resolved=new Map(pointLayer.map(p=>[p.id,resolveMarker(p,baseMarkerDescriptors.get(p.id),next,markerIcons.manifest.entries)]));
   try{await markerIcons.prepare([...resolved.values()].map(d=>d.key));if(persist)saveMapIconSettings(localStorage,batch,ATLAS_MAPS,markerIcons.manifest.entries);}
   catch(error){await markerIcons.prepare([...markerDescriptors.values()].map(d=>d.key));throw error;}
   iconSettings=next;markerDescriptors.clear();for(const [id,d] of resolved)markerDescriptors.set(id,d);iconRevision++;
-  refresh();if(state.selected)choose(state.selected);
+  refresh();if(state.selected&&!$('details').hidden)choose(state.selected);
 }
 let storageRefresh=Promise.resolve();
 window.addEventListener('storage',event=>{if(event.key===MAP.settingsKey&&markerIcons&&state.data)storageRefresh=storageRefresh.then(()=>applyIconSettings({[MAP.id]:readMapIconSettings(localStorage,MAP,markerIcons.manifest.entries)},false)).catch(error=>notice(error.message));});
@@ -633,25 +683,59 @@ function onDisplayedFloor(entry,low,high){
   if(floorMap&&activeFloor()!=='all')return entry.position&&floorMap.floorAt(entry.position)===activeFloor();
   return buildingCutView.visible(entry,low,high);
 }
+const resultBatch=80;
+function renderResults(offset=0){
+  const list=$('resultList'),valueMode=mapUI.mode==='value';
+  if(!offset){list.replaceChildren();list.scrollTop=0;}
+  const rows=state.visible.slice(offset,offset+resultBatch).map(p=>{
+    const value=valueMode&&mapFilters?.pointEnabled&&state.lootIds.has(p.id)?`<b style="color:${pointColor(p)}">${shortValue(mapFilters.value(p)?.[mapFilters.metric])}</b> · `:'';
+    const quest=p.quest?escape([...new Set(pointTypes.taskReferences(p).map(ref=>ref.text))].join('、'))+' · ':'';
+    return `<button type="button" class="result-row ${p===state.selected?'selected':''}" data-id="${escape(p.id)}"><strong>${iconHtml(p)}<span>${escape(title(p))}</span></strong><small>${value}${quest}高度 ${p.position.y.toFixed(1)} m</small><span class="locate-label">定位</span></button>`;
+  });
+  if(rows.length)list.insertAdjacentHTML('beforeend',rows.join(''));
+  else if(!offset){
+    if($('viewMatches').dataset.floor){
+      for(const floor of $('floors').querySelectorAll('[data-count]')){
+        const button=document.createElement('button');button.className='empty-results';
+        button.textContent='查看'+floor.title;
+        button.onclick=()=>setFactoryFloor(floor.dataset.floor);list.append(button);
+      }
+    }else{
+      const button=document.createElement('button');button.className='empty-results';
+      button.textContent=valueMode?'调整价值条件':'选择点位类型';
+      button.onclick=()=>mapUI.showTab(mapUI.mode);list.append(button);
+    }
+  }
+  const end=offset+rows.length;
+  if(end<state.visible.length){
+    const more=document.createElement('button');more.type='button';more.className='more-results';
+    more.textContent='继续显示 '+Math.min(resultBatch,state.visible.length-end)+' 个点位';
+    more.onclick=()=>{more.remove();renderResults(end);list.children[end]?.focus({preventScroll:true});};
+    list.append(more);
+  }
+}
 function refresh(){
   if(!state.data||!pointTypes||!markerIcons)return;
   const {low,high}=floorBounds(),valueMode=mapUI.mode==='value';
   const base={data:state.data,index:mapItemIndex,types:mapFilters?.matchesKind||(()=>true),priceIds:mapFilters?.priceIds??null,pointMatches:mapFilters?.matches};
   const selectedUnion=createPointUnionMatcher({types:p=>pointTypes.matches(p)||bossUI?.matches(p),items:p=>itemSearch?.matches(p),ammo:p=>ammoTree?.matches(p),tasks:p=>myTasks?.matches(p),keys:p=>mapKeys?.matches(p)});
-  const union=p=>(!p.bossPoint||bossUI?.eligible(p))&&selectedUnion(p);
+  const union=p=>p===linkedLoot?.point||((!p.bossPoint||bossUI?.eligible(p))&&selectedUnion(p));
   const valueMatcher=createLootMatcher(base);
-  const result=filterModePoints(state.data.points,{mode:mapUI.mode,low,high,heightTest:onDisplayedFloor,pointMatch:union,valueMatch:valueMatcher});
+  const result=filterModePoints(valueMode?state.data.points:pointLayer,{mode:mapUI.mode,low,high,heightTest:onDisplayedFloor,pointMatch:union,valueMatch:valueMatcher,
+    floorOf:flatMode()&&floorMap?position=>floorMap.floorAt(position):null,floorId:flatFloor});
   state.visible=result.visible;state.lootIds=result.lootIds;
+  if(linkedLoot&&!state.visible.includes(linkedLoot.point))linkedLoot=null;
+  if(!$('pointPreview').hidden&&!state.visible.includes(state.selected)){
+    $('pointPreview').hidden=true;state.selected=null;layout.closeDetails();
+  }
   displayPositions.clear();for(const point of state.visible){const position=buildingCutView.position(point,low,high);if(position!==point.position)displayPositions.set(point.id,position);}
   if(valueMode&&mapFilters?.pointEnabled){state.visible.sort((a,b)=>mapFilters.compare(a,b));const beforeValue=createLootMatcher({...base,pointMatches:()=>true});mapFilters.counts(state.data.points.filter(p=>p.position&&!p.outsideClientEnvelope&&onDisplayedFloor(p,low,high)&&beforeValue(p)));}
   $('valueFilterStatus').textContent=valueMode?(mapFilters?.blocked?'价格或估值尚未就绪，请稍候或刷新。':result.visible.length?'匹配 '+result.visible.length+' 个物资点位':'没有符合当前价值条件的点位。'):'';
   refreshPoiOutlines();refreshMarkers();
   $('resultCount').textContent=state.visible.length;
-  $('resultList').innerHTML=state.visible.slice(0,100).map(p=>{
-    const row=`<button type="button" class="result-row ${p===state.selected?'selected':''}" data-id="${escape(p.id)}"><strong>${iconHtml(p)}<span>${escape(title(p))}</span></strong><small>${result.lootIds.has(p.id)?'物资':'辅助'} · ${valueMode&&mapFilters?.pointEnabled&&result.lootIds.has(p.id)?`<b style="color:${pointColor(p)}">${shortValue(mapFilters.value(p)?.[mapFilters.metric])}</b> · `:''}${p.quest?escape([...new Set(pointTypes.taskReferences(p).map(ref=>ref.text))].join('；'))+' · ':''}高度 ${p.position.y.toFixed(1)} m</small></button>`;
-    return p.poiTypes?.includes('spawn_pmc')?`<div class="result-with-locate">${row}<button type="button" class="result-locate" data-id="${escape(p.id)}" aria-label="定位：${escape(title(p))}" title="定位到此出生点">定位</button></div>`:row;
-  }).join('') || '<p class="hint">暂无点位。请勾选点位或调整价值与高度范围。</p>';
-  $('resultMore').textContent=state.visible.length>100?`列表前 100 项 · 地图共 ${state.visible.length} 点`:'';
+  mapUI.updateResults({floors:mapFloors,floorId:flatFloor,counts:result.floorCounts,count:state.visible.length,
+    hasSelection:Boolean(linkedLoot)||pointSelection.keys.size>0||itemSearch?.active||myTasks?.previewing});
+  renderResults();
   const heightSummary=flatMode()?(mapFloors.find(f=>f.id===flatFloor)?.name||''):(state.band==='all'?'全部':`≤ ${high.toFixed(2)} m`);
   $('heightSummary').textContent=heightSummary;
   $('heightValue').textContent=`${state.cut.toFixed(2)} m`;
@@ -663,7 +747,7 @@ function refreshFilter(){
   refresh();
 }
 function resetFilterHeight(){setHeightCut(heightRange.max,'all',true);updateGeometry();refreshFilter();}
-function clearPointFilters(){pointSelection.clear();itemSearch.reset();notice('');refreshFilter();}
+function clearPointFilters(){linkedLoot=null;myTasks.clearPreview();itemSearch.uncheckAll();pointSelection.clear();notice('');}
 function locateScreenshot(screenshot){
   if(!screenshotWithinBounds(screenshot.position,screenshotBounds))throw Error(`截图坐标超出${MAP.name}范围，请切换到游戏中的地图后重试。`);
   if(firstPerson.mode)leaveFirstPerson('top');
@@ -682,24 +766,86 @@ function updateScreenshotMarker(){
   const {x,y,z}=screenshotProjection;marker.hidden=z< -1||z>1||Math.abs(x)>1||Math.abs(y)>1;
   if(!marker.hidden){marker.style.left=`${(x+1)*viewport.clientWidth/2}px`;marker.style.top=`${(1-y)*viewport.clientHeight/2}px`;}
 }
+function updatePickedMarker(point){
+  state.selected=point;
+  $('tooltip').hidden=true;
+  for(const row of $('resultList').querySelectorAll('.result-row'))row.classList.toggle('selected',row.dataset.id===point?.id);
+  refreshPoiOutlines();refreshMarkers();invalidate();
+}
+function dismissPoint(){
+  $('pointPreview').hidden=true;
+  if(!$('details').hidden)layout.closeDetails();
+  if(state.selected)updatePickedMarker(null);
+  if(linkedLoot){linkedLoot=null;refreshFilter();}
+}
+function centerPoint(p,locate){
+  const v=unityToView(displayPositions.get(p.id)||p.position),next=new THREE.Vector3(v.x,v.y,v.z);
+  if(firstPerson.mode){if(locate)firstPerson.teleport(next);return;}
+  if(locate){
+    state.entryPoint=p;
+    camera.zoom=Math.min(controls.maxZoom,Math.max(camera.zoom,MAP.streamed?4:2.5));
+    camera.updateProjectionMatrix();
+  }
+  rebaseOrbitPivot(camera,controls,next);invalidate();
+}
+function previewPoint(point,cluster=null){
+  if(linkedLoot&&linkedLoot.point!==point){linkedLoot=null;refreshFilter();}
+  const preview=$('pointPreview'),name=preview.querySelector('strong');
+  name.title=name.textContent=cluster?cluster.members.length+' 个相邻点位':point===linkedLoot?.point?itemName(linkedLoot.tpl):title(point);
+  $('locatePoint').textContent=cluster?'放大':'定位';
+  $('inspectPoint').textContent=cluster?'点位列表':'详情';
+  $('locatePoint').onclick=()=>{preview.classList.remove('near-bottom');if(cluster)expandCluster(cluster);else centerPoint(point,true);};
+  $('inspectPoint').onclick=()=>{
+    if(cluster)chooseCluster(cluster);else choose(point);
+    centerPoint(point,false);
+  };
+  preview.classList.remove('near-bottom');preview.hidden=false;
+  updatePickedMarker(point);
+}
+function locateResult(p){
+  if(!p)return;
+  if(layout.singlePanel)layout.closeFilters();
+  layout.closeDetails();
+  centerPoint(p,true);previewPoint(p);
+}
+function viewMatches(){
+  const floor=$('viewMatches').dataset.floor;
+  if(floor)setFactoryFloor(floor);
+  if(state.visible.length===1){locateResult(state.visible[0]);return;}
+  dismissPoint();layout.closeFilters();
+  if(firstPerson.mode||!state.visible.length)return;
+  // Frame the current selection in the new usable space, retaining the user's heading.
+  const bounds=new THREE.Box3(),local=new THREE.Vector3(),inverse=camera.quaternion.clone().invert();
+  for(const point of state.visible){
+    const p=unityToView(displayPositions.get(point.id)||point.position);
+    bounds.expandByPoint(local.set(p.x,p.y,p.z).applyQuaternion(inverse));
+  }
+  const size=bounds.getSize(new THREE.Vector3()),frame=layout.overview(viewport);
+  const units=Math.max((size.x+10)/frame.width,(size.y+10)/frame.height);
+  camera.zoom=THREE.MathUtils.clamp(initialSpan/(viewport.clientHeight*units),controls.minZoom,controls.maxZoom);
+  const center=bounds.getCenter(new THREE.Vector3());
+  center.x-=frame.x*units;center.y+=frame.y*units;
+  camera.updateProjectionMatrix();rebaseOrbitPivot(camera,controls,center.applyQuaternion(camera.quaternion));invalidate();
+}
 function choose(p,focus=false){
   if(!p)return;
-  layout.openDetails();state.selected=p;
-  if(focus){
-    if(floorMap&&activeFloor()!=='all')setFactoryFloor(floorMap.floorAt(p.position));
-    $('tooltip').hidden=true;
-    const v=unityToView(displayPositions.get(p.id)||p.position),next=new THREE.Vector3(v.x,v.y,v.z);
-    if(firstPerson.mode)firstPerson.teleport(next);
-    else{state.entryPoint=p;rebaseOrbitPivot(camera,controls,next);camera.zoom=Math.max(camera.zoom,MAP.streamed?4:2.5);camera.updateProjectionMatrix();controls.update();}
-    notice(firstPerson.mode?'已到达目标位置。':'已定位；切换第一人称将从此处进入。');
-  }
-  if(p.kind==='poi'){showPoiDetails(p);$('details').insertAdjacentHTML('beforeend',myTasks?.links(p)||'');refresh();return;}
+  if(focus&&floorMap&&activeFloor()!=='all')setFactoryFloor(floorMap.floorAt(p.position));
+  layout.openDetails();previewPoint(p);
+  if(focus)centerPoint(p,true);
+  if(p.kind==='poi'){showPoiDetails(p);addPointActions(p);return;}
   const raw=candidatesFor(p,state.data).filter(c=>c.weight==null||c.weight>0);
   const grouped=new Map();
   for(const c of raw){const entry=grouped.get(c.tpl)||{tpl:c.tpl,weight:0,unknown:false,forced:false,included:new Map(),variants:0};entry.weight+=c.weight||0;entry.unknown ||= c.weight==null;entry.forced ||= c.forced;entry.variants++;for(const i of c.included||[])entry.included.set(`${i.tpl}:${i.count}`,i);grouped.set(c.tpl,entry);}
   const candidates=[...grouped.values()].sort((a,b)=>b.weight-a.weight);
   $('details').scrollTop=0;
   $('details').innerHTML=`<div class="point-type">${p.kind==='container'?'容器':'散落物资'}</div><h2>${iconHtml(p,'detail-point-icon')}${escape(title(p))}</h2><div class="coordinate">X ${p.position.x.toFixed(1)} · Y ${p.position.y.toFixed(1)} · Z ${p.position.z.toFixed(1)}</div><button id="editPointIcon">更换图标</button><div class="detail-divider"></div><h3 class="pool-title">候选物品 <span>${candidates.length} 种</span></h3><div class="pool-note">权重不代表实际刷新率。</div>${p.joinStatus==='client-only'?'<p>物资池未收录。</p>':''}${candidates.map(it=>`<div class="item-row"><div class="name"><span title="${escape(state.data.items[it.tpl]?.en)}">${escape(itemName(it.tpl))}</span><b title="候选权重">${it.forced?'强制项':it.unknown?'—':it.weight.toLocaleString('en-US',{maximumFractionDigits:4})}</b></div>${it.included.size?`<details class="included"><summary>附带物品</summary>${[...it.included.values()].map(c=>`<div>${escape(itemName(c.tpl))} × ${c.count}</div>`).join('')}</details>`:''}</div>`).join('')}`;
+  const fixed=pointTypes.fixedKeys.byPoint.get(p.id);
+  if(fixed){
+    const {entry,row}=fixed;
+    const note=$('details').querySelector('.coordinate');note.className='fixed-key-detail';
+    note.textContent=entry.rows.length===1?`固定钥匙 · ${entry.total}`:
+      `点位 ${row.number} / ${entry.rows.length} · ${p.unobserved?'—':fixedKeyPercent(row.probability)} · 总计 ${entry.total}`;
+  }
   $('editPointIcon').onclick=()=>iconEditor.open(p);
   // Match each row to its own template, independently of the marker override.
   $('details').querySelectorAll('.item-row').forEach((row,i)=>{
@@ -709,8 +855,24 @@ function choose(p,focus=false){
   });
   const pointSummary=attachPointValueSummary($('details'),p,{id:MAP.id,items:state.data.items,sources:state.data.sources});
   attachPointPrices($('details'),{summary:pointSummary,session:mapFilters.session});
-  $('details').insertAdjacentHTML('beforeend',myTasks?.links(p)||'');
-  refresh();
+  addPointActions(p);
+}
+function addPointActions(p){
+  const host=$('details'),edit=$('editPointIcon'),coordinate=host.querySelector('.coordinate');
+  host.insertAdjacentHTML('beforeend',myTasks?.links(p)||'');
+  if(!edit)return;
+  const actions=document.createElement('div');actions.className='detail-actions';
+  const locate=document.createElement('button');locate.textContent='定位此处';
+  locate.onclick=()=>{centerPoint(p,true);if(layout.singlePanel)layout.closeDetails();};
+  actions.append(locate);
+  if(coordinate){
+    const coords=document.createElement('button');coords.textContent='坐标';coordinate.hidden=true;
+    coords.setAttribute('aria-expanded','false');
+    coords.onclick=()=>{coordinate.hidden=!coordinate.hidden;coords.setAttribute('aria-expanded',String(!coordinate.hidden));};
+    actions.append(coords);
+  }
+  actions.append(edit);
+  host.querySelector('h2').after(actions);
 }
 function showPoiDetails(p){
   if(p.quest){showQuestDetails(p);return;}
@@ -730,7 +892,7 @@ function locateBossPoint(id){
   if(!flatMode()){setHeightCut(heightRange.max,'all');updateGeometry();}
   refreshFilter();choose(p,true);
 }
-function locateKeyDoor(point){
+function locateKeyPoint(point){
   mapUI.showTab('point',false);
   if(firstPerson.mode)leaveFirstPerson('top');
   if(flatMode())setFactoryFloor(floorMap.floorAt(point.position));
@@ -741,7 +903,7 @@ function locateKeyDoor(point){
   if(matchMedia(COMPACT_LAYOUT_QUERY).matches)layout.closeDetails();
   renderer.domElement.focus({preventScroll:true});
   sectorStreamer?.update();invalidate();
-  notice(`已定位：${itemName(point.keyId)}`);
+  notice('');
 }
 function selectQuest(questId=''){
   mapUI.showTab('point',false);pointTypes.selectTask(questId);layout.openFilters();refreshFilter();
@@ -764,14 +926,14 @@ function expandCluster(cluster){
   const p=unityToView(displayPositions.get(cluster.point.id)||cluster.point.position),target=new THREE.Vector3(p.x,controls.target.y,p.z);
   state.entryPoint=null;
   rebaseOrbitPivot(camera,controls,target);camera.zoom=Math.min(controls.maxZoom,camera.zoom*2);camera.updateProjectionMatrix();controls.update();invalidate();
-  notice('已放大此区域，选择具体点位即可定位。');
+  dismissPoint();
 }
 function chooseCluster(cluster){
-  layout.openDetails();
+  layout.openDetails();previewPoint(cluster.point,cluster);
   $('details').scrollTop=0;
   $('details').innerHTML=`<div class="point-type">密集点位</div><h2>${cluster.members.length} 个相邻点位</h2><button id="expandCluster">放大此区域</button><div class="cluster-list">${cluster.members.map(p=>`<button class="result-row" data-cluster-point="${escape(p.id)}"><strong>${iconHtml(p)}<span>${escape(title(p))}</span></strong><small>Y ${p.position.y.toFixed(2)} m · ${escape(markerLabel(p))}</small></button>`).join('')}</div>`;
   $('expandCluster').onclick=()=>expandCluster(cluster);
-  $('details').querySelector('.cluster-list').onclick=e=>{const id=e.target.closest('[data-cluster-point]')?.dataset.clusterPoint;if(id)choose(state.data.points.find(p=>p.id===id),true);};
+  $('details').querySelector('.cluster-list').onclick=e=>{const id=e.target.closest('[data-cluster-point]')?.dataset.clusterPoint;if(id)choose(pointLayer.find(p=>p.id===id),true);};
 }
 function setupNavigator(manifest){
   const host=$('mapNavigator');host.hidden=false;
@@ -784,8 +946,7 @@ function setupNavigator(manifest){
   async function loadPreview(){
     if(loading)return;loading=true;loadError='';caption.textContent='加载预览…';canvas.setAttribute('aria-busy','true');
     try{
-      const response=await fetch('data/atlas-catalog.json');if(!response.ok)throw Error();
-      const catalog=await response.json();preview=catalog.maps.find(map=>map.id===MAP.id)?.preview;
+      const catalog=await catalogPromise;preview=catalog.maps.find(map=>map.id===MAP.id)?.preview;
       if(!preview||preview.geometrySha256!==(manifest.sourceGeometrySha256||manifest.sha256))throw Error('预览图待更新');
       transform=previewMinimapTransform(manifest.bounds,preview,state.heading,w,h);
       const next=new Image();next.src=`${preview.file}?v=${preview.sha256}`;await next.decode();
@@ -828,11 +989,14 @@ function setupNavigator(manifest){
 }
 const projected=new THREE.Vector3();
 function setMeasuring(active){
-  if(active)modelEditor?.close();
+  if(active){modelEditor?.close();dismissPoint();}
   measuring=active;
   if(active&&pickingPivot){pickingPivot=false;renderer.domElement.style.cursor='';}
   if(!active)measurements.end();
   $('measureDistance').classList.toggle('active',active);
+  const label=active?'结束测距':'测距';
+  $('measureDistance').querySelector('span').textContent=label;
+  $('measureDistance').setAttribute('aria-label',label);$('measureDistance').title=label;
   viewport.classList.toggle('is-measuring',active);
   $('tooltip').hidden=true;resetPointGestures();
   notice(active?'左键标点 · 右键空白另起一条线 · 右键标点删除':'');
@@ -882,18 +1046,25 @@ renderer.domElement.addEventListener('pointerup',e=>{
     return;
   }
   if(!tap||flyGesture){doubleTapTracker.reset();return;}
-  const p=hit(e);if(!p){doubleTapTracker.reset();return;}
-  const twice=doubleTapTracker.tap(p.id,e),c=displayClusters.get(p.id);
-  const select=()=>{
-    pointTapTimer=null;
-    if(c?.members.length>1){chooseCluster(c);if(twice)expandCluster(c);}
-    else choose(p,twice);
-    if(twice&&matchMedia(COMPACT_LAYOUT_QUERY).matches)layout.closeDetails();
-  };
-  // Opening a drawer on the first tap can cover the point before the second.
-  if(twice)select();else pointTapTimer=setTimeout(select,450);
+  const p=hit(e);
+  if(!p){
+    doubleTapTracker.reset();dismissPoint();
+    if(matchMedia(COMPACT_LAYOUT_QUERY).matches)layout.closeFilters();
+    return;
+  }
+  // A preview leaves the camera and the hit target in place for a second tap.
+  const twice=doubleTapTracker.tap(p.id,e),group=displayClusters.get(p.id);
+  const cluster=group?.members.length>1?group:null;
+  if(twice&&cluster){expandCluster(cluster);return;}
+  if(!$('details').hidden){
+    if(cluster)chooseCluster(cluster);else choose(p,twice);
+  }else{
+    previewPoint(p,cluster);
+    if(twice)centerPoint(p,true);
+    else if(viewport.getBoundingClientRect().bottom-e.clientY<85)$('pointPreview').classList.add('near-bottom');
+  }
 },true);
-renderer.domElement.addEventListener('pointercancel',e=>{tapTracker.cancel(e);measurementRightTap.cancel(e);doubleTapTracker.reset();cancelPointTap();});
+renderer.domElement.addEventListener('pointercancel',e=>{tapTracker.cancel(e);measurementRightTap.cancel(e);doubleTapTracker.reset();});
 // Read a completed tap before controls release capture; an unexpected loss cancels it.
 renderer.domElement.addEventListener('lostpointercapture',e=>{if(tapTracker.pointerCount)doubleTapTracker.reset();tapTracker.cancel(e);measurementRightTap.cancel(e);});
 renderer.domElement.addEventListener('pointermove',e=>{
@@ -943,20 +1114,28 @@ export async function startMap(){
   $('loadMessage').textContent='读取地图场景清单…';
   const manifestPromise=readMapJson(floorDirectory+'registration.json','地图场景清单读取',{code:'SCENE-MANIFEST',readError:true});
   const iconsPromise=loadMarkerIcons();
+  const runtimePromise=loadRuntimeDescriptor(MAP.id);
+  const preparedPromise=runtimePromise.then(runtime=>loadPreparedMap(MAP.id,runtime));
   // Early parallel requests still have handlers if an unrelated data load fails.
   manifestPromise.catch(()=>{});iconsPromise.catch(()=>{});
-  const [runtime,manifest]=await Promise.all([loadRuntimeDescriptor(MAP.id),manifestPromise]);
+  const [runtime,manifest]=await Promise.all([runtimePromise,manifestPromise]);
   mapRuntime=runtime;mapFloors=manifest.floors||factoryFloors;
   const initialFloor=requestedFloor||savedInterface.flatFloor;
   flatFloor=mapFloors.some(f=>f.id===initialFloor)?initialFloor:'first';
-  floorMap=await createFactoryFloorMap(manifest,scene,renderer,invalidate,floorDirectory);
+  const bossResources=readBossResources(MAP.id);
+  bossResources.catch(()=>{});
+  const volumeResources=readMapVolumes(MAP.id);
+  const floorPromise=createFactoryFloorMap(manifest,scene,renderer,invalidate,floorDirectory,{
+    fields:preparedPromise.then(value=>value?.fields),initialFloor:flatMode()?flatFloor:null
+  });
+  floorPromise.catch(()=>{});
   $('loadMessage').textContent='读取物资数据库…';
   heightRange=createHeightRange(manifest.bounds);
   $('cutHeight').min=heightRange.min;$('cutHeight').max=heightRange.max;$('cutHeight').step='any';
   const savedHeight=savedInterface.height;
   if(savedHeight?.band==='custom'&&Number.isFinite(savedHeight.cut))setHeightCut(savedHeight.cut);
   else setHeightCut(heightRange.max,'all');
-  const prepared=await loadPreparedMap(MAP.id,runtime);
+  const prepared=await preparedPromise;
   let poiWarning='',regionData;
   if(prepared){state.data=prepared.data;regionData=prepared.regions;}
   else{
@@ -968,9 +1147,12 @@ export async function startMap(){
     if(quests.status!=='fulfilled')poiWarning+=' 任务地点加载失败，请刷新重试。';
     if(regions.status==='fulfilled')regionData=regions.value;else regionLabels.fail();
   }
-  await attachMapVolumes({mapId:MAP.id,data:state.data,regions:regionData,geometrySha256:manifest.sourceGeometrySha256||manifest.sha256}).catch(error=>console.warn('区域范围校验失败，保留原有轮廓。',error));
+  const mapSource={mapId:MAP.id,geometrySha256:manifest.sourceGeometrySha256||manifest.sha256};
+  const volumes=attachMapVolumes({...mapSource,resources:volumeResources,data:state.data,regions:regionData}).catch(error=>console.warn('区域范围校验失败，保留原有轮廓。',error));
+  const bosses=loadBossData({...mapSource,resources:bossResources,source:state.data.sources}).catch(error=>{console.warn(error.message);return null;});
+  [floorMap,bossData]=await Promise.all([floorPromise,bosses,volumes]);
   try{
-    bossData=await loadBossData({mapId:MAP.id,geometrySha256:manifest.sourceGeometrySha256||manifest.sha256,source:state.data.sources});
+    if(!bossData)throw Error('BOSS 资料暂不可用');
     attachBossPoints(state.data,bossData.map);
   }catch(error){poiWarning+=' BOSS 资料暂不可用，保留原有区域参考点。';console.warn(error.message);}
   if(regionData)regionLabels.setData(regionData);
@@ -980,26 +1162,36 @@ export async function startMap(){
   markerIcons=await iconsPromise;
   let settingsWarning='';
   try{const stored=localStorage.getItem(MAP.settingsKey);if(stored)iconSettings=validateSettings(JSON.parse(stored),markerIcons.manifest.entries);}catch{settingsWarning='保存的图标配置不可用，已显示默认图标。';}
-  for(const p of d.points){
+  // Declared alternatives without observations belong only to the point
+  // layer. Keep the prepared item, price and task indexes intact.
+  const fixedKeys=buildFixedKeyIndex(d);
+  pointLayer=fixedKeys.extraPoints.length?[...d.points,...fixedKeys.extraPoints]:d.points;
+  for(const p of pointLayer){
     const base=p.kind==='poi'?{mode:'poi',key:p.icon,label:p.poiTypes.map(t=>POI_TYPES[t][0]).join(' / '),description:p.note}:classifyPointMarker(p,d,markerIcons.manifest);baseMarkerDescriptors.set(p.id,base);
     markerDescriptors.set(p.id,resolveMarker(p,base,iconSettings,markerIcons.manifest.entries));
   }
-  const markerFailure=await markerIcons.prepare([...markerDescriptors.values()].map(d=>d.key),{allowMissing:true});
+  const markerFailure=await markerIcons.prepare([...markerDescriptors.values()].map(d=>d.key),{allowMissing:true,images:prepared?.images});
   if(markerFailure){
     settingsWarning+=` 部分点位图标暂不可用，已使用通用图标 · ${markerFailure.diagnosticCode}`;
   }
-  pointTypes=createPointTypesUI(d,$('pointTypes'),refreshFilter,{foldout:layout.foldout,selection:pointSelection,mapId:MAP.id});
+  pointTypes=createPointTypesUI(d,$('pointTypes'),refreshFilter,{foldout:layout.foldout,selection:pointSelection,mapId:MAP.id,
+    fixedKeys,locate:locateKeyPoint,floorName:position=>mapFloors.find(f=>f.id===floorMap.floorAt(position))?.name});
   if(bossData)bossUI=createMapBosses({catalog:bossData.catalog,map:bossData.map,selection:pointSelection,host:$('pointTypes'),foldout:layout.foldout,details:$('details'),onChange:refreshFilter,
-    onOpen:point=>{layout.openDetails();if(!point){state.selected=null;refresh();}},onLocate:locateBossPoint});
+    onOpen:point=>{layout.openDetails();if(!point){$('pointPreview').hidden=true;state.selected=null;refresh();}},onLocate:locateBossPoint});
   itemSearch=createItemSearch({data:d,mapId:MAP.id,input:$('search'),sectionHost:$('targetItemSection'),iconHtml:itemIconHtml,onChange:refreshFilter,index:sharedItemIndex,taskPoints:pointTypes});
   ammoTree=createAmmoTree({host:$('pointTypes'),index:sharedItemIndex,selection:pointSelection,onChange:refreshFilter,foldout:layout.foldout,rememberSection:layout.rememberSection});
-  mapKeys=createMapKeys({data:d,itemIndex:sharedItemIndex,host:$('pointTypes'),selection:pointSelection,foldout:layout.foldout,iconHtml:itemIconHtml,onSelect:locateKeyDoor});
+  mapKeys=createMapKeys({data:d,itemIndex:sharedItemIndex,host:$('pointTypes'),selection:pointSelection,foldout:layout.foldout,iconHtml:itemIconHtml,onSelect:locateKeyPoint});
   mapFilters=createMapFilters({index:sharedItemIndex,map:MAP,data:d,host:$('valueFilterSection'),onChange:refreshFilter,rememberSection:layout.rememberSection});
   if(mapUI.mode==='value')mapFilters.activate();
   myTasks=createMyTasks({data:d,mapId:MAP.id,host:$('myTaskSection'),iconHtml:itemIconHtml,onChange:refreshFilter,preparedIndex:prepared?.taskIndex,itemIndex:sharedItemIndex,selection:pointSelection,rememberSection:layout.rememberSection});
   $('poiCoverage').textContent=poiWarning;$('poiCoverage').hidden=!poiWarning;
-  $('selectAllTypes').onclick=()=>{pointSelection.setMany([...pointTypes.types.map(t=>t.key),...(ammoTree?.keys||[]),...(mapKeys?.keys||[]),...(myTasks?.keys||[]),...(bossUI?.keys||[])],true);};$('clearAllTypes').onclick=()=>pointSelection.clear();pointSelection.subscribe(refreshFilter);
-  iconEditor=createIconEditor({points:d.points,base:baseMarkerDescriptors,icons:markerIcons,getSettings:()=>iconSettings,onChange:applyIconSettings,exportName:MAP.id});
+  mapUI.bindShortcuts(pointTypes,pointSelection);
+  $('selectAllTypes').onclick=()=>{pointSelection.setMany([...pointTypes.keys,...(ammoTree?.keys||[]),...(mapKeys?.keys||[]),...(myTasks?.keys||[]),...(bossUI?.keys||[])],true);};$('clearAllTypes').onclick=()=>pointSelection.clear();pointSelection.subscribe(refreshFilter);
+  let editor;
+  iconEditor={open(point){
+    editor??=createIconEditor({points:pointLayer,base:baseMarkerDescriptors,icons:markerIcons,getSettings:()=>iconSettings,onChange:applyIconSettings,exportName:MAP.id});
+    return editor.open(point);
+  }};
   $('openIconSettings').disabled=false;$('openIconSettings').onclick=()=>iconEditor.open();
   $('iconLibraryStatus').textContent=settingsWarning;$('iconLibraryStatus').hidden=!settingsWarning;
   $('versionNote').textContent=`游戏版本 ${d.sources.atlas.clientVersion||'未知'} · ${d.sources.spt?(d.sources.versionMatch?'物资数据适配当前版本':'物资数据与游戏版本存在差异'):'物品池未收录'}`;
@@ -1011,8 +1203,10 @@ export async function startMap(){
   $('clearSearch').onclick=()=>itemSearch.clearQuery();
   $('clearPointFilters').onclick=clearPointFilters;
   $('clearValueFilters').onclick=()=>mapFilters.reset();
-  applyPageMapRequest(new URL(mapSession.mapUrl));
-  $('resultList').onclick=e=>{const id=e.target.closest('[data-id]')?.dataset.id;if(id)choose(d.points.find(p=>p.id===id),true);};
+  $('dismissPoint').onclick=dismissPoint;
+  $('resultFloor').onchange=e=>setFactoryFloor(e.target.value);
+  $('viewMatches').onclick=viewMatches;
+  $('resultList').onclick=e=>{const id=e.target.closest('[data-id]')?.dataset.id;if(id)locateResult(state.visible.find(p=>p.id===id));};
   $('topView').onclick=()=>setMode('top');$('orbitView').onclick=()=>setMode('orbit');$('resetView').onclick=()=>{state.entryPoint=null;if(firstPerson.mode)leaveFirstPerson(previousMode);state.heading=DEFAULT_HEADING;fit();rememberCamera();notice('');};
   $('openViewSettings').onclick=()=>viewUI.open();$('flyView').onclick=()=>enterFirstPerson();
   $('leaveFirstPerson').onclick=()=>leaveFirstPerson();$('lockLook').onclick=()=>firstPerson.lock();
@@ -1024,6 +1218,7 @@ export async function startMap(){
   screenshotBounds=manifest.bounds;
   if(MAP.fitSceneOnZoomOut)sceneOverview=createSceneOverview(manifest.bounds);
   fit();restoreCamera(manifest.sceneSha256||manifest.sourceGeometrySha256||manifest.sha256);firstPersonUI();refresh();
+  applyPageMapRequest(new URL(mapSession.mapUrl));
   screenshotUI.ready();
   modelEditor?.bindVersion(manifest.sha256||manifest.sceneSha256);
   const bossParams=new URL(mapSession.mapUrl).searchParams,requestedBoss=bossParams.get('boss');
@@ -1083,7 +1278,6 @@ function releaseWholeScene(){
   for(const {mesh} of state.groups){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}
   state.groups.length=0;wholeScene.library?.dispose();wholeScene=null;
   modelEditor?.sceneChanged();
-  floorMap.releaseModelTextures();
   renderer.renderLists.dispose();
 }
 function syncFactoryView(){
@@ -1147,7 +1341,31 @@ async function loadWholeScene(){
   }
 }
 function applyPageMapRequest(url){
-  if(myTasks&&url.searchParams.get('myTasks')==='1'){mapUI.showTab('point',false);myTasks.enable(url.searchParams.get('task'));layout.openFilters();}
+  const id=url.searchParams.get('lootPoint'),tpl=url.searchParams.get('loot');
+  const home=document.querySelector('.app-nav a[href^="index.html"]');
+  if(home)home.href='index.html';
+  if(linkedLoot)dismissPoint();
+  if(id&&tpl){
+    const point=pointLayer.find(p=>p.id===id);
+    const matches=c=>c.tpl===tpl||c.included?.some(i=>i.tpl===tpl);
+    if(!point?.position||point.outsideClientEnvelope||!['loose','container'].includes(point.kind)||
+       !candidatesFor(point,state.data).some(matches)){
+      notice('未找到对应物资点位，请重新搜索。');return;
+    }
+    if(home)home.href='index.html?'+new URLSearchParams({loot:tpl,lootMap:MAP.id});
+    dismissPoint();mapUI.showTab('point',false);layout.closeFilters();
+    if(!flatMode())setMode('top');
+    if(!state.geometry)setGeometryVisible(true);
+    setFactoryFloor(floorMap.floorAt(point.position));
+    // Only show this point for the preview. Leave the saved point and item filters intact.
+    linkedLoot={point,tpl};refreshFilter();
+    camera.zoom=Math.min(controls.maxZoom,Math.max(camera.zoom,initialSpan/55));
+    locateResult(point);
+    return;
+  }
+  if(myTasks&&url.searchParams.get('myTasks')==='1'){
+    dismissPoint();mapUI.showTab('point',false);layout.openFilters();myTasks.enable(url.searchParams.get('task'));
+  }
 }
 const mapSession=installMapSession({map:MAP,
   shouldReload:()=>readSceneryMode()!==requestedQuality.scenery,
@@ -1167,7 +1385,7 @@ const mapSession=installMapSession({map:MAP,
       firstPerson.camera.fov=next.fov;firstPerson.camera.far=next.drawDistance;firstPerson.camera.updateProjectionMatrix();applySceneQuality();
       if(state.data&&pointTypes&&markerIcons)refresh();
     }
-    firstPerson.setSuspended(false);sectorStreamer?.setSuspended(false);if(routeChanged)applyPageMapRequest(url);lastOverlay=-Infinity;
+    firstPerson.setSuspended(false);sectorStreamer?.setSuspended(false);if(routeChanged||url.searchParams.has('lootPoint')&&!linkedLoot)applyPageMapRequest(url);lastOverlay=-Infinity;
     // A resize while the map was covered must update the retained cameras too.
     resizeViewport();
   }

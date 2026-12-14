@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {gunzip} from 'node:zlib';
+import {promisify} from 'node:util';
 import {createHash, randomUUID} from 'node:crypto';
 import {ATLAS_MAPS} from '../site/atlas-maps.js';
 import {mapLoadError,validDiagnosticCode} from '../site/atlas-map-diagnostics.js';
@@ -9,6 +11,7 @@ import {appUrl, resourcePath, validQuality, RESOURCE_ORIGIN} from './policy.mjs'
 import {createReleaseResources} from './release-resources.mjs';
 import {createClientResourceStore} from './local-resources.mjs';
 
+const unzip=promisify(gunzip);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const mime = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8'};
 export const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
@@ -90,6 +93,10 @@ export function createDesktopResources({siteRoot, cacheRoot, localRoot, lock, re
   async function read(relative, signal, saveLocal = false) {
     resourcePath(relative);
     const file = path.join(site, relative);
+    if (/^data\/fast\/[a-f0-9]{64}\.json$/.test(relative)) {
+      const packed=await fs.readFile(file+'.gz');
+      return unzip(packed, {maxOutputLength:64*2**20});
+    }
     try { return await fs.readFile(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     const entry = Object.hasOwn(lock.files, relative) ? lock.files[relative] : null;
     if (!entry) throw mapLoadError('CLIENT-LOCK-MISSING', '此资源不在当前版本中', {status:404});
@@ -120,6 +127,18 @@ export function createDesktopResources({siteRoot, cacheRoot, localRoot, lock, re
     if (!Object.hasOwn(ATLAS_MAPS, mapId) || !validQuality(quality)) throw Object.assign(Error('地图或画质无效'), {status: 400});
     return readMapCachePlan(site, ATLAS_MAPS[mapId], quality, readManifest);
   }
+  // Only the staged, verified build may supply this optional derivative.
+  // Older/offline asset sets still use the original JSON loader.
+  let compactCatalog;
+  async function compactMap(mapId) {
+    compactCatalog ??= fs.readFile(path.join(site,'data/fast/manifest.json'),'utf8')
+      .then(JSON.parse).catch(()=>null);
+    const catalog=await compactCatalog;
+    const info=catalog?.maps?.[mapId];
+    if(catalog?.version!==1||!info||!/^[a-f0-9]{64}$/.test(info.sha256)||
+       info.file!=='data/fast/'+info.sha256+'.json'||!Number.isSafeInteger(info.bytes))return {};
+    return {fast:{file:info.file,sha256:info.sha256,bytes:info.bytes}};
+  }
   async function handle(request) {
     if (!appUrl(request.url)) return json({error: '不允许的地址'}, 403);
     if (!['GET', 'HEAD'].includes(request.method)) return json({error: '不支持的操作'}, 405);
@@ -137,15 +156,15 @@ export function createDesktopResources({siteRoot, cacheRoot, localRoot, lock, re
       }
       if (relative.startsWith('api/runtime/')) {
         const mapId = relative.slice('api/runtime/'.length);
-        return Object.hasOwn(ATLAS_MAPS, mapId) ? json({version: 1, mapId, map: null, geometry: {}}) : json({error: '地图不存在'}, 404);
+        return Object.hasOwn(ATLAS_MAPS, mapId) ? json({version: 1, mapId, map: null, geometry: {}, ...await compactMap(mapId)}) : json({error: '地图不存在'}, 404);
       }
       if (Object.hasOwn(lock.geometry, relative)) {
         const [hash, total] = lock.geometry[relative], offset = Number(url.searchParams.get('offset')), length = Number(url.searchParams.get('length'));
         if ([...url.searchParams].length !== 3 || url.searchParams.get('version') !== hash || !/^\d+$/.test(url.searchParams.get('offset') || '') || !/^\d+$/.test(url.searchParams.get('length') || '') || !Number.isSafeInteger(offset) || offset < 0 || offset % (4*2**20) || length !== Math.min(4*2**20, total-offset) || length <= 0) return json({error: '分块版本或范围无效'}, 400, 'CLIENT-MODEL-RANGE');
         const useLocal = local && request.headers.get('X-Tarkov-Storage') === 'client';
         if (useLocal) {
-          const data = await local.getChunk(hash, offset, length, total);
-          if (data) return new Response(JSON.stringify({offset, total, encoding: 'base64', data: data.toString('base64'), sha256: digest(data)}), {headers: {'Content-Type': mime['.json'], 'Cache-Control': 'no-store', 'X-Resource-Source': 'local'}});
+          const part = await local.getChunk(hash, offset, length, total, true);
+          if (part) return new Response(JSON.stringify({offset, total, encoding: 'base64', data: part.body.toString('base64'), sha256: part.checksum}), {headers: {'Content-Type': mime['.json'], 'Cache-Control': 'no-store', 'X-Resource-Source': 'local'}});
         }
         const bytes = await remote(`${relative}?${new URLSearchParams({offset, length, version: hash})}`, Math.ceil(length / 3)*4 + 1024, request.signal);
         let chunk;

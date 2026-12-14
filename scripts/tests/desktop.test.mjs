@@ -64,6 +64,31 @@ test('first parallel native downloads can share newly created object and model d
   await Promise.all(files.flatMap(bytes=>[store.putObject(hash(bytes),bytes),store.putChunk(hash(bytes),0,bytes,bytes.length)]));
   for(const bytes of files){assert.deepEqual(await store.getObject(hash(bytes),bytes.length),bytes);assert.deepEqual(await store.getChunk(hash(bytes),0,bytes.length,bytes.length),bytes);}
 });
+test('concurrent model requests and whole-file validation share reads only while in flight', async t => {
+  const {cacheRoot}=await fixture(t);
+  const store=createClientResourceStore(cacheRoot);
+  const head=Buffer.alloc(4*2**20,37), tail=Buffer.from('last chunk');
+  const sha=hash(Buffer.concat([head,tail])), total=head.length+tail.length;
+  await store.putChunk(sha,0,head,total);
+  await store.putChunk(sha,head.length,tail,total);
+  const reads=[],readFile=fs.readFile;
+  t.mock.method(fs,'readFile',async (file,...args)=>{
+    if(path.dirname(file)===path.join(cacheRoot,'models',sha))reads.push(path.basename(file));
+    return readFile(file,...args);
+  });
+  const getTail=()=>store.getChunk(sha,head.length,tail.length,total,true);
+  const [first,last,duplicate]=await Promise.all([
+    store.getChunk(sha,0,head.length,total), getTail(), getTail()
+  ]);
+  assert.deepEqual(first,head);
+  assert.deepEqual(last,{body:tail,checksum:hash(tail)});
+  assert.deepEqual(duplicate,last);
+  assert.deepEqual(reads.sort(),['0-'+head.length,head.length+'-'+tail.length]);
+  const file=path.join(cacheRoot,'models',sha,head.length+'-'+tail.length);
+  await fs.writeFile(file,Buffer.concat([Buffer.from(hash(tail)),Buffer.alloc(tail.length)]));
+  assert.equal(await getTail(),null);
+  assert.equal(reads.length,3);
+});
 test('a denied native replacement succeeds only if the requested bytes are already saved', async t => {
   const options=await fixture(t),store=createClientResourceStore(path.join(options.siteRoot,'..','map-resources'));
   const bytes=Buffer.from('same texture'),sha=hash(bytes),folder=path.join(store.root,'objects');

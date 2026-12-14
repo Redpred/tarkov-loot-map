@@ -22,6 +22,6 @@ export const TRADER_ORDER=[
 ];
 export function presentTraders(traders){
   const ranks=new Map(TRADER_ORDER.map((id,index)=>[id,index]));
-  return traders.map(trader=>({...trader,imageKey:trader.id===STORY_TRADER_ID?KERMAN_TRADER_ID:trader.imageKey||trader.id}))
+  return traders.map(trader=>({...trader,name:trader.name==='trader_player'?'主线任务':trader.name,imageKey:trader.id===STORY_TRADER_ID?KERMAN_TRADER_ID:trader.imageKey||trader.id}))
     .sort((a,b)=>(ranks.get(a.id)??TRADER_ORDER.length)-(ranks.get(b.id)??TRADER_ORDER.length)||a.name.localeCompare(b.name,'zh-CN'));
 }

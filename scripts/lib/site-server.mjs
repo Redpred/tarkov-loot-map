@@ -5,7 +5,8 @@ import {createHash} from 'node:crypto';
 import {once} from 'node:events';
 import {pipeline} from 'node:stream';
 import {ATLAS_MAPS} from '../../site/atlas-maps.js';
-import {acceptsGzip,matchesEtag,createResponseCache} from './http-resource-cache.mjs';
+import {createFastPages} from './fast-pages.mjs';
+import {acceptsGzip,prefersBrotli,matchesEtag,createResponseCache} from './http-resource-cache.mjs';
 import {createRuntimeResourceIndex} from './runtime-resource-index.mjs';
 import {createMarketPriceService,MARKET_MODES} from './market-prices.mjs';
 import {createMapCachePlanReader} from './map-cache-plan.mjs';
@@ -116,6 +117,7 @@ export function createSiteServer(siteRoot,{marketPrices,preparedDelivery=true,re
     if(manifests.size>32)manifests.delete(manifests.keys().next().value);
     try{return await value;}catch(error){if(manifests.get(file)?.value===value)manifests.delete(file);throw error;}
   }
+  const fastPage=createFastPages(root,readManifest);
   const runtimeIndex=createRuntimeResourceIndex(root,readManifest);
   const cachePlan=createMapCachePlanReader(root,readManifest);
   return http.createServer((req,res)=>{
@@ -182,21 +184,25 @@ export function createSiteServer(siteRoot,{marketPrices,preparedDelivery=true,re
     if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
     async function serveStatic(){
+      if(file.endsWith('.html'))file=await fastPage(file);
+      const fast=/^data\/fast\/[a-f0-9]{64}\.(html|js|css|json)$/.test(path.relative(root,file).split(path.sep).join('/'));
       const stat=await fs.promises.stat(file);if(!stat.isFile()){res.writeHead(404,{'Cache-Control':'no-store','X-Map-Error-Code':'SERVER-FILE-MISSING'}).end('Not found');return;}
       const extension=path.extname(file),etag=`W/"${stamp(stat)}"`;
       const prepared=/^\/data\/runtime\/[a-f0-9]{64}\.json$/.test(url.pathname);
-      const versioned=prepared||(/^[a-f0-9]{64}$/.test(url.searchParams.get('v')||'')&&/\.(webp|png|svg)$/.test(file));
+      const versioned=prepared||(fast&&extension!=='.html')||(/^[a-f0-9]{64}$/.test(url.searchParams.get('v')||'')&&/\.(webp|png|svg)$/.test(file));
       const compressible=['.html','.js','.css','.json','.svg','.txt'].includes(extension);
       const compressed=compressible&&stat.size>=1024&&stat.size<=32*2**20&&acceptsGzip(req.headers['accept-encoding']);
       const headers={'Content-Type':types[extension]||'application/octet-stream','Cache-Control':versioned?immutable:'no-cache',
         'X-Content-Type-Options':'nosniff','ETag':etag,'Last-Modified':stat.mtime.toUTCString(),...(compressible?{'Vary':'Accept-Encoding'}:{})};
       if(matchesEtag(req.headers['if-none-match'],etag)){res.writeHead(304,headers).end();return;}
-      if(prepared&&acceptsGzip(req.headers['accept-encoding'])){
-        let packed;try{packed=await fs.promises.stat(file+'.gz');}catch{}
+      const brotli=fast&&prefersBrotli(req.headers['accept-encoding']);
+      if(brotli||((prepared||fast)&&acceptsGzip(req.headers['accept-encoding']))){
+        const variant=file+(brotli?'.br':'.gz');
+        let packed;try{packed=await fs.promises.stat(variant);}catch{}
         if(packed?.isFile()){
-          headers['Content-Encoding']='gzip';headers['Content-Length']=packed.size;
+          headers['Content-Encoding']=brotli?'br':'gzip';headers['Content-Length']=packed.size;
           res.writeHead(200,headers);if(req.method==='HEAD'){res.end();return;}
-          fs.createReadStream(file+'.gz').on('error',()=>res.destroy()).pipe(res);return;
+          pipeline(fs.createReadStream(variant),res,()=>{});return;
         }
       }
       if(compressed){

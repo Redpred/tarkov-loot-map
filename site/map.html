@@ -14,10 +14,9 @@
   <link rel="stylesheet" href="atlas-item-search.css">
   <link rel="stylesheet" href="atlas-my-tasks.css">
   <link rel="stylesheet" href="atlas-map-keys.css">
-  <link rel="stylesheet" href="app-nav.css">
   <link rel="stylesheet" href="bosses.css">
   <link rel="stylesheet" href="atlas-high-value.css"><link rel="stylesheet" href="atlas-map-filters.css">
-  <meta name="theme-color" content="#11130f">
+  <meta name="theme-color" content="#0e1217">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
   <link rel="manifest" href="app-manifest.json">
   <link rel="apple-touch-icon" href="app-icon-180.png">
@@ -27,19 +26,20 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="sponsor.css">
   <link rel="stylesheet" href="client-download.css">
+  <link rel="stylesheet" href="app-nav.css">
   <script type="module" src="sponsor.js"></script>
   <script type="module" src="filing-footer.js"></script>
 </head>
 <body class="map-app">
-  <header>
-    <a class="brand" href="index.html"><span class="brand-mark">T</span><span>塔科夫物资地图·测试版</span></a>
-    <div class="heading"><h1>地图 <span></span></h1></div>
-    <nav class="app-nav" aria-label="主导航"><a href="index.html">首页</a><a href="map.html" data-map-nav aria-current="page">地图</a><a href="tasks.html" data-task-nav>任务</a></nav>
+  <header class="site-bar map-header">
+    <a class="site-brand" href="index.html" aria-label="塔科夫物资地图首页"><img src="app-icon.svg" width="36" height="36" alt=""><strong>塔科夫物资地图</strong><small>测试版</small></a>
+    <div class="heading sr-only"><h1></h1></div>
+    <nav class="app-nav" aria-label="主导航"><a href="index.html"><i data-icon="map"></i>地图总览</a><a href="map.html" data-map-nav aria-current="page"><i data-icon="focus"></i>当前地图</a><a href="tasks.html" data-task-nav><i data-icon="tasks"></i>任务中心</a></nav>
     <select id="mapSwitch" aria-label="选择地图"></select>
     <a class="client-download" href="https://pan.quark.cn/s/01853a593d04" target="_blank" rel="noopener noreferrer" aria-label="下载客户端（夸克网盘文件夹，新窗口）" title="下载 Windows 客户端（夸克网盘文件夹）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span class="client-download-label">下载客户端</span><span class="client-download-short" aria-hidden="true">下载</span></a>
   </header>
   <main>
-    <aside class="floating-panel" id="leftPanel"><button class="panel-toggle" id="leftPanelToggle" aria-expanded="true" aria-controls="filterBody">点位筛选 −</button><div class="filters" id="filterBody">
+    <aside class="floating-panel" id="leftPanel"><button class="panel-toggle" id="leftPanelToggle" aria-expanded="true" aria-controls="filterBody">搜索与筛选</button><div class="filters" id="filterBody">
       <div class="eyebrow">查找物资</div>
       <label class="sr-only" for="search">搜索物资、任务、目标或点位 ID</label>
       <input id="search" type="search" placeholder="搜索物资、任务或目标…" autocomplete="off">
@@ -76,7 +76,6 @@
       <details class="filter-section results-section" id="resultsSection" open><summary>匹配点位 <small id="resultCount">—</small></summary>
       <div class="results-title"><button id="exportData" title="导出当前筛选点位">导出 JSON ↓</button></div>
       <div class="result-list" id="resultList"></div>
-      <div id="resultMore" class="hint"></div>
       </details></div>
     </aside>
     <section class="map-panel" aria-label="地图原始场景与物资点位">
@@ -93,7 +92,7 @@
       <div class="map-help"><span id="interactionHelp" style="margin-left:0;color:inherit;font-family:inherit">左键平移 · 右键旋转 · 滚轮缩放</span><span id="scaleLabel"></span></div>
       <div class="legend" id="markerLegend" hidden><span class="legend-caption">色点</span><span><i class="dot loose"></i>散落</span><span><i class="dot container"></i>容器</span><span><i class="dot forced"></i>强制记录</span><span><i class="dot unknown"></i>物品池未知</span></div>
     </section>
-    <aside class="floating-panel" id="rightPanel"><button class="panel-toggle" id="rightPanelToggle" aria-expanded="false" aria-controls="details">点位详情 +</button><div class="details" id="details"><div class="empty-detail"><div class="crosshair">⌖</div><p>点击点位查看详情</p></div></div></aside>
+    <aside class="floating-panel collapsed" id="rightPanel"><button class="panel-toggle" id="rightPanelToggle" aria-expanded="false" aria-controls="details">点位详情</button><div class="details" id="details" hidden></div></aside>
   </main>
   <footer class="site-footer" aria-label="网站备案信息"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" title="工信部备案信息查询（新窗口）"><span>冀ICP备2026046921号-1</span></a></footer>
   <script type="module" src="atlas-map-entry.js"></script>

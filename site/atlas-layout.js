@@ -1,6 +1,23 @@
+import {icon} from './ui-icons.js';
 import {readPagePreferences,savePagePreferences} from './atlas-page-session.js';
 
 export const COMPACT_LAYOUT_QUERY='(max-width:750px), (max-width:1000px) and (max-height:500px)';
+
+// Fit the overview inside the unobscured rectangle. Panel space has already been removed from the canvas.
+export function overviewFrame(width,height,{left=0,right=0,top=0,bottom=0}){
+  // A compact sheet or both sidebars on a narrow window can cover most of the map.
+  if(left+right>width*.6)left=right=0;
+  if(top+bottom>height*.6)top=bottom=0;
+  return {width:width-left-right,height:height-top-bottom,x:(left-right)/2,y:(top-bottom)/2};
+}
+
+// Use the map bounds, which already exclude the footer and desktop title bar.
+export function toolbarPopupSpace(panel,header,tools){
+  return {
+    inset:Math.ceil(panel.bottom-tools.top),
+    room:Math.max(0,Math.floor(tools.top-Math.max(panel.top,header.bottom)))
+  };
+}
 
 // A phone preference must never hide the desktop navigation or its focus targets.
 export function bindCompactHeader({header,button,compact=window.matchMedia(COMPACT_LAYOUT_QUERY),storage=localStorage}){
@@ -27,6 +44,12 @@ export function bindCompactHeader({header,button,compact=window.matchMedia(COMPA
 export function createFloatingLayout(map){
   const $=id=>document.getElementById(id),key=map+'-layout-v1',saved=readPagePreferences(key);
   const compact=window.matchMedia(COMPACT_LAYOUT_QUERY);
+  const singlePanel=window.matchMedia('(max-width:1199px)');
+  // All projected layers share a single origin, including screenshot and distance markers.
+  const surface=document.createElement('div');
+  surface.id='mapSurface';
+  $('viewport').before(surface);
+  surface.append($('viewport'),$('clusterCounts'),$('tooltip'));
   const screenKey=name=>compact.matches?'compact:'+name:name;
   function remember(patch){Object.assign(saved,patch);savePagePreferences(key,patch);}
   function focus(force,store=true){
@@ -38,12 +61,15 @@ export function createFloatingLayout(map){
     const other=side==='left'?'right':'left';
     if(open){
       focus(false,false);
-      if(compact.matches)panel(other,false);
+      if(singlePanel.matches)panel(other,false);
     }
     const root=$(side+'Panel'),button=$(side+'PanelToggle');root.classList.toggle('collapsed',!open);
+    if(!open)root.querySelector('.sheet-grip')?.setAttribute('aria-expanded','false');
     $(side==='left'?'filterBody':'details').hidden=!open;
-    button.setAttribute('aria-expanded',String(open));button.textContent=side==='left'?'点位筛选':'点位详情';
-    button.title=(open?'收起':'展开')+button.textContent;
+    button.setAttribute('aria-expanded',String(open));
+    const label=side==='left'?'搜索与筛选':'点位详情';
+    button.innerHTML=icon(open?(side==='right'||compact.matches?'close':'collapse'):'search')+'<span>'+label+'</span>';
+    button.title=(open?'收起':'展开')+label;
     button.setAttribute('aria-label',button.title);
     if(!open&&$(side==='left'?'filterBody':'details').contains(document.activeElement))document.activeElement.blur();
     document.body.classList.toggle(side+'-panel-closed',!open);
@@ -55,19 +81,44 @@ export function createFloatingLayout(map){
   }
   for(const side of ['left','right']){
     $(side+'PanelToggle').onclick=()=>panel(side,$(side+'Panel').classList.contains('collapsed'),true);
+    // Only the grip handles swipes. Lists and the map keep their native gestures.
+    const grip=document.createElement('button');
+    grip.type='button';grip.className='sheet-grip';grip.setAttribute('aria-expanded','false');
+    grip.setAttribute('aria-label','调整面板高度');
+    grip.setAttribute('aria-controls',side==='left'?'filterBody':'details');
+    $(side+'Panel').prepend(grip);
+    let start=null;
+    grip.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      start=e.clientY;grip.setPointerCapture(e.pointerId);
+    };
+    grip.onpointercancel=()=>{start=null;};
+    grip.onpointerup=e=>{
+      if(!e.isPrimary||start===null)return;
+      const delta=e.clientY-start;start=null;
+      if(delta>35&&grip.getAttribute('aria-expanded')==='false')panel(side,false,true);
+      else grip.setAttribute('aria-expanded',String(Math.abs(delta)<15?grip.getAttribute('aria-expanded')!=='true':delta<0));
+    };
+    grip.onclick=e=>{if(e.detail===0)grip.setAttribute('aria-expanded',String(grip.getAttribute('aria-expanded')!=='true'));};
   }
   function navigator(open,store=false){$('mapNavigator').classList.toggle('collapsed',!open);$('toggleNavigator').setAttribute('aria-expanded',String(open));$('toggleNavigator').textContent='全图导航'+(open?' −':' +');if(store)remember({[screenKey('navigator')]:open});}
   function restore(){
     const setting=(name,fallback)=>typeof saved[screenKey(name)]==='boolean'?saved[screenKey(name)]:fallback;
-    panel('left',setting('left',!compact.matches));panel('right',setting('right',false));
-    navigator(setting('navigator',!compact.matches));
+    panel('right',false);panel('left',setting('left',!compact.matches));
+    navigator(setting('navigator',false));
     focus(setting('focus',false),false);
   }
   compact.addEventListener('change',restore);restore();
+  singlePanel.addEventListener('change',()=>{
+    if(singlePanel.matches&&!$('details').hidden)panel('left',false);
+  });
   $('toggleNavigator').onclick=()=>navigator($('mapNavigator').classList.contains('collapsed'),true);
   document.addEventListener('keydown',event=>{
-    if(event.key!=='Escape'||document.querySelector('dialog[open]')||!compact.matches)return;
-    for(const side of ['left','right'])if(!$(side+'Panel').classList.contains('collapsed'))panel(side,false,true);
+    if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open],#moreMapTools[aria-expanded=true],.screenshot-tools [aria-expanded=true]')||
+       event.target.closest('input,textarea,select,[contenteditable=true]')||document.pointerLockElement)return;
+    if(!$('details').hidden)panel('right',false);
+    else if(!$('pointPreview')?.hidden)$('dismissPoint')?.click();
+    else if(compact.matches&&!$('filterBody').hidden)panel('left',false,true);
   });
   function rememberSection(section,name=section.id,restore=true){
     let open=restore&&typeof saved[name]==='boolean'?saved[name]:section.open;
@@ -83,7 +134,14 @@ export function createFloatingLayout(map){
     set(saved[groupKey]===true);
     button.onclick=()=>{const open=content.hidden;set(open);remember({[groupKey]:open});};
   }
-  return {openDetails:()=>panel('right',true),closeDetails:()=>panel('right',false),openFilters:store=>panel('left',true,store),closeFilters:()=>panel('left',false),focus,foldout,rememberSection};
+  function overview(viewport){
+    const {width,height,top}=viewport.getBoundingClientRect();
+    const rect=selector=>document.querySelector(selector)?.getBoundingClientRect();
+    const controls=['.rotation-tools','.floor-bar','#leftPanel.collapsed','#quickResults','#toggleMapHeader'];
+    const edge=Math.max(top,...controls.map(selector=>rect(selector)?.bottom||0));
+    return overviewFrame(width,height,{left:10,right:10,top:edge-top+10,bottom:12});
+  }
+  return {overview,openDetails:()=>panel('right',true),get singlePanel(){return singlePanel.matches},closeDetails:()=>panel('right',false),openFilters:store=>panel('left',true,store),closeFilters:()=>panel('left',false),focus,foldout,rememberSection};
 }
 
 // The software keyboard may resize only the visual viewport (iOS/Android).

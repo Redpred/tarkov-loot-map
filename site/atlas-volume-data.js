@@ -30,13 +30,17 @@ function bind(entries,mapping,warn){
   return count;
 }
 
+export function readMapVolumes(mapId,fetcher=fetch,warn=console.warn){
+  return ['data/volumes/','data/tasks/volumes/'].map(prefix=>readSidecar(prefix+mapId+'.json',fetcher,warn));
+}
+
 // Runtime prepared maps and fallback JSON reads share the same source objects.
 // Hash before attaching so neither generated indices nor source files change.
-export async function attachMapVolumes({mapId,data,regions,geometrySha256,fetcher=fetch,warn=console.warn}){
+export async function attachMapVolumes({mapId,data,regions,geometrySha256,fetcher=fetch,warn=console.warn,resources}){
   const sources=[data.poiSources,data.questSources];
   const urls=[`data/volumes/${mapId}.json`,`data/tasks/volumes/${mapId}.json`];
   const [sidecars,hashes,regionHash]=await Promise.all([
-    Promise.all(urls.map(url=>readSidecar(url,fetcher,warn))),
+    Promise.all(resources||readMapVolumes(mapId,fetcher,warn)),
     Promise.all(sources.map(source=>source?volumeSourceHash(source):null)),
     regions?volumeSourceHash(regions):null,
   ]);

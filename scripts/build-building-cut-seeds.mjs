@@ -46,8 +46,8 @@ for(const map of Object.values(ATLAS_MAPS)){
   }
   // Interior maps have one continuous structure; retain their already calibrated
   // global cuts as a bounded, individually editable region rather than a world plane.
-  const indoor={factory:{first:3.28,second:6.85,third:10.4,basement:-.86},interchange:{first:30.2,second:39.45,basement:25.1},labs:{first:2.4,second:5.4,basement:-1.2},icebreaker:{first:20.9,second:23.8,third:26.8,basement:17.8}}[map.id];
-  if(indoor){profile.regions=[];const b=map.id==='interchange'?{min:[-222,0,-327],max:[120,0,218]}:manifest.bounds;profile.regions.push({id:'main-interior',name:{factory:'厂房与办公区',interchange:'商场',labs:'实验室',icebreaker:'船体'}[map.id],minX:b.min[0],maxX:b.max[0],minZ:b.min[2],maxZ:b.max[2],cuts:indoor,source:{kind:['factory','interchange'].includes(map.id)?'existing-display-presets':'layer-height-initial',review:'needs-visual-calibration'}});}
+  const indoor={factory:{first:3.28,second:6.85,third:10.4,basement:-.86},interchange:{first:30.2,second:39.45,basement:25.1},labs:{first:2.4,second:5.4,basement:-1.2},icebreaker:{first:20.9,second:23.8,third:26.8,basement:17.8},end_of_line:{first:7.68,second:11.65,third:19.75,basement:-18.75}}[map.id];
+  if(indoor){profile.regions=[];const b=map.id==='interchange'?{min:[-222,0,-327],max:[120,0,218]}:manifest.bounds;profile.regions.push({id:'main-interior',name:{factory:'厂房与办公区',interchange:'商场',labs:'实验室',icebreaker:'船体',end_of_line:'地下设施'}[map.id],minX:b.min[0],maxX:b.max[0],minZ:b.min[2],maxZ:b.max[2],cuts:indoor,source:{kind:['factory','interchange'].includes(map.id)?'existing-display-presets':'layer-height-initial',review:'needs-visual-calibration'}});}
   const byMesh=new Map(),groups=new Map();
   for(const row of scene.instances){if(row.drop||row.renON===false||row.aih===false)continue;const key=groupFor(map.id,row);if(!key)continue;if(!byMesh.has(row.mesh))byMesh.set(row.mesh,new Map());byMesh.get(row.mesh).set(matrixKey(row.m),{row,key});}
   const fd=fs.openSync(path.join(root,path.dirname(manifestPath),manifest.binary),'r');

@@ -3,6 +3,27 @@ import {loadEncyclopediaManifest,fetchEncyclopediaResource,boundSnapshot} from '
 import {presentBossCatalog,bossName} from './boss-presentation.js';
 
 export const bossKey=id=>'boss:'+id;
+export const CLIENT_BOSS_GROUP='end_of_line-candidates';
+
+// These markers also belong to the Scav AI filter. Keep the underlying POIs
+// intact for task and item indexes and only substitute their display markers.
+export function clientBossLayer(data,map) {
+  const source=data.sources,points=[],originals=new Set();
+  if(map?.mapId==='end_of_line'&&source?.clientOnly&&!source.spt&&
+     source.atlas?.map===map.mapId&&source.atlas.eftBuild===map.eftBuild&&
+     !map.roleIds.length&&!map.points.length){
+    for(const p of data.points){
+      if(p.kind!=='poi'||p.positionSource!=='atlas-client'||!p.sourceId||!p.position||p.outsideClientEnvelope||
+         !p.poiTypes?.includes('scav_ai')||!p.spawnCategories?.includes('bot')||!p.spawnCategories.includes('boss'))continue;
+      originals.add(p.id);
+      points.push({...p,id:'boss-candidate:'+p.sourceId,clientBossCandidate:true,
+        poiTypes:['boss'],icon:'map-spawn_boss',originalLabel:p.zone,
+        label:'BOSS 候选出生点 '+String(points.length+1).padStart(2,'0'),
+        note:'与普通 AI 共用。具体 BOSS、刷新概率和适用模式尚未确认。'});
+    }
+  }
+  return {points,originals,key:bossKey(CLIENT_BOSS_GROUP)};
+}
 export const roleById=(catalog,id)=>catalog.roles.find(r=>r.id===id);
 export const appearanceById=(catalog,id)=>catalog.appearances.find(a=>a.id===id);
 export function allowedAppearance(a,mode,variant=''){

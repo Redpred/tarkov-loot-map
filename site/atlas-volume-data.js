@@ -14,7 +14,8 @@ async function readSidecar(url,fetcher,warn){
 
 function validHeader(sidecar,mapId,source){
   const mapping=value=>value&&typeof value==='object'&&!Array.isArray(value);
-  return sidecar?.version===1&&sidecar.mapId===mapId&&Number.isInteger(sidecar.eftBuild)&&sidecar.eftBuild===source?.sources?.spt?.eftBuild&&mapping(sidecar.points)&&(!sidecar.regions||mapping(sidecar.regions));
+  const build=source?.sources?.spt?.eftBuild??source?.sources?.atlas?.eftBuild;
+  return sidecar?.version===1&&sidecar.mapId===mapId&&Number.isInteger(sidecar.eftBuild)&&sidecar.eftBuild===build&&mapping(sidecar.points)&&(!sidecar.regions||mapping(sidecar.regions));
 }
 
 function bind(entries,mapping,warn){

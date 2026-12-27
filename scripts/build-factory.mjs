@@ -41,6 +41,25 @@ const addItem = tpl => {
     en: en[`${tpl} Name`] || templates[tpl]?._name || tpl, category: categoryOf(tpl), markerFamily:handbookLootFamily(tpl,templates,categories,itemCategories) };
 };
 const points = [];
+if(map.clientOnly){
+  const sha=crypto.createHash('sha256').update(fs.readFileSync(atlasPath)).digest('hex');
+  if(meta.map!==map.atlas||meta.eftBuild<map.minClientBuild||meta.gameDataSha256!==sha)throw Error('Client scene source mismatch');
+  for(const [i,row] of (atlas.loose_points||[]).entries()){
+    const position=atlasToUnity(row.pos);
+    if(row.active===false||!position)continue;
+    // New scene references can also be loot group IDs. Only index identified item templates.
+    const refs=[...new Set((row.items||[]).map(item=>item.tpl).filter(Boolean))];
+    const isItem=tpl=>templates[tpl]?._type==='Item';
+    const candidates=refs.filter(isItem).map(tpl=>{
+      addItem(tpl);
+      return {tpl,weight:null,included:[]};
+    });
+    const sourceId=[row.lv,row.name,row.pos.join(',')].join(':');
+    points.push({id:`scene:${i}:${sourceId}`,sourceId,kind:'loose',position,sceneLevel:row.lv,
+      positionSource:'atlas-client-only',sourceWeight:null,forced:false,alwaysSpawn:false,groupPositions:[],candidates,
+      unverifiedRefs:refs.filter(tpl=>!isItem(tpl))});
+  }
+}
 for (const [list, forced] of [[loose.spawnpointsForced, true], [loose.spawnpoints, false]]) {
   for (const [i, sp] of list.entries()) {
     const { candidates, unresolved } = looseCandidates(sp);
@@ -72,6 +91,10 @@ const known = new Set(joined.map(p => `${p.sourceId}:${p.containerTpl}`));
 const clientOnly = [...new Map((atlas.containers || []).filter(p => p.id && !known.has(`${p.id}:${p.template}`)&&p.active!==false&&atlasToUnity(p.pos)).map(p=>[`${p.id}:${p.pos.join(',')}`,p])).values()];
 for (const row of clientOnly) {
   addItem(row.template);
+  if(map.clientOnly&&items[row.template]?.zh===row.template){
+    const names={gun_safe_DoorR:'枪柜',Suitcase_01_lootable:'旅行箱',Weapon_box_01_cap:'武器箱',PC_old_01_lootable:'旧电脑'};
+    if(Object.hasOwn(names,row.name))Object.assign(items[row.template],{zh:names[row.name],en:row.name});
+  }
   points.push({ id: `client-only:${row.id}:${row.pos.join(',')}`, sourceId: row.id, kind: 'container',
     position: atlasToUnity(row.pos), positionSource: 'atlas-client-only', joinStatus: 'client-only',
     containerTpl: row.template, pool: null, sourceWeight: null, sceneActive: row.active,
@@ -92,7 +115,7 @@ const out = {
     files: Object.fromEntries(provenanceFiles.map(f => [f, hash(path.join(loc, f))])) }:null,
     atlas: { ...meta, gameDataSha256: fs.existsSync(atlasPath) ? hash(atlasPath) : null },
     versionMatch: hasSptLoot&&meta.eftBuild === SPT_SOURCE.eftBuild, clientOnly:!hasSptLoot,
-    note: hasSptLoot?`${SPT_LABEL} 物品池；${meta.eftBuild===SPT_SOURCE.eftBuild?'适配客户端版本一致':'客户端版本存在差异'}，散落坐标未逐点核验；权重不是每局出货率。`:'未载入适配此图的 SPT 物资；仅显示当前客户端容器，物品池未知。' },
+    note: hasSptLoot?`${SPT_LABEL} 物品池；${meta.eftBuild===SPT_SOURCE.eftBuild?'适配客户端版本一致':'客户端版本存在差异'}，散落坐标未逐点核验；权重不是每局出货率。`:'客户端场景点位，容器物品池与刷新率未知。' },
   stats: { loose: points.filter(p => p.kind === 'loose').length, forced: loose.spawnpointsForced.length,
     containers: joined.length, matchedContainers: joined.filter(p => p.joinStatus === 'matched').length,
     unlocatedContainers: joined.filter(p => !p.position).length, clientOnlyContainers: clientOnly.length,

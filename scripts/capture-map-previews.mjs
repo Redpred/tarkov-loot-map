@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import sharp from 'sharp';
 import {createSiteServer} from './lib/site-server.mjs';
 import {ATLAS_MAPS} from '../site/atlas-maps.js';
-const root=path.resolve(import.meta.dirname,'..'),site=path.join(root,'site'),directory=path.join(site,'previews');
+const root=path.resolve(import.meta.dirname,'..'),site=path.resolve(root,process.argv.find(a=>a.startsWith('--site='))?.slice(7)||'site'),directory=path.join(site,'previews');
 const port=4182,origin=`http://127.0.0.1:${port}`;
 fs.mkdirSync(directory,{recursive:true});
 const manifestFile=path.join(directory,'manifest.json');

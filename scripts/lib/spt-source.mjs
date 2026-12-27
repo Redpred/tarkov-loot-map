@@ -9,4 +9,4 @@ export const SPT_DB=path.resolve(root,source.databasePath);
 if(!SPT_DB.startsWith(root+path.sep))throw new Error('SPT database must stay inside the project');
 export const SPT_SOURCE=Object.fromEntries(Object.entries(source).filter(([key])=>!['files','databasePath'].includes(key)));
 export const SPT_LABEL=`SPT ${source.version}`;
-export const hasMapLoot=map=>Boolean(map.spt&&source.eftBuild>=(map.minLootBuild||0)&&['looseLoot','staticContainers','staticLoot','statics'].every(file=>fs.existsSync(path.join(SPT_DB,'locations',map.spt,file+'.json'))));
+export const hasMapLoot=map=>Boolean(!map.clientOnly&&map.spt&&source.eftBuild>=(map.minLootBuild||0)&&['looseLoot','staticContainers','staticLoot','statics'].every(file=>fs.existsSync(path.join(SPT_DB,'locations',map.spt,file+'.json'))));

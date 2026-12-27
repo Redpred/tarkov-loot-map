@@ -19,6 +19,7 @@ export const POI_TYPES={
   boss:['BOSS 候选区域','map-spawn_boss'],sniper:['狙击 Scav 候选点','map-spawn_sniper_scav'],
   machinegun:['固定机枪','map-stationarygun'],grenade_launcher:['固定榴弹发射器','map-stationarygun'],stationary:['其他固定武器','map-stationarygun'],
   mine:['地雷 / 定向雷','map-hazard'],sniper_zone:['边界狙击危险区','map-hazard'],
+  un_zone:['UN 管制区（PvP S）','map-un-zone'],un_post:['UN 检查站','map-un-post'],
 };
 
 export function pointTypeKeys(point,data,mapId=data.map){

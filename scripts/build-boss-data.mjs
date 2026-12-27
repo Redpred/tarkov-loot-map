@@ -28,6 +28,12 @@ const variants={
 };
 for(const map of Object.values(ATLAS_MAPS)){
   const atlas=read(`work/tarkmap/out/${map.atlas}/gamedata.json`),loot=read(`site/${map.data}`),geometry=read(`site/${map.geometry}`);
+  if(map.clientOnly){
+    const eftBuild=loot.sources.atlas?.eftBuild;
+    if(!loot.sources.clientOnly||!(eftBuild>=map.minClientBuild))throw Error('Missing client source '+map.id);
+    mapData[map.id]={version:1,mapId:map.id,eftBuild,roleIds:[],points:[],geometrySha256:geometry.sourceGeometrySha256||geometry.sha256};
+    continue;
+  }
   if(loot.sources.spt?.commit!==source.commit||loot.sources.atlas?.eftBuild!==source.eftBuild)throw Error('Map source mismatch '+map.id);
   const byId=new Map((atlas.spawn_points||[]).filter(p=>p.id).map(p=>[p.id,p])),points=new Map(),mainIds=new Set();
   for(const [location,variant]of variants[map.id]||[[map.spt,'常规场景']]){

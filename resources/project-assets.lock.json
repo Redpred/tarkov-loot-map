@@ -5045,20 +5045,20 @@
     {
       "path": "site/data/atlas-catalog.json",
       "group": "runtime",
-      "bytes": 26416,
-      "sha256": "14f13a1e8e41efe77b80e1b277535ca42409eaed33437dea6577341ca9c51ad0"
+      "bytes": 27652,
+      "sha256": "0f34c12d46ce5eff1d54c1df51c55ac73a56fe068f16f596bfc0a9b936764caa"
     },
     {
       "path": "site/data/atlas-icon-types.json",
       "group": "runtime",
-      "bytes": 134338,
-      "sha256": "41e41d33755e87e0529a8163ee68bb0c4991438d261f1db863622feceb0566c6"
+      "bytes": 136846,
+      "sha256": "123be1654b14bfd6ef0c0d368e25921ab2231be1b1d6dfecdbdda03fc5aa14de"
     },
     {
       "path": "site/data/atlas/customs/customs-sectors.json",
       "group": "runtime",
-      "bytes": 651257,
-      "sha256": "59a47617fa4dfc2906f9e8085c140aa07cc3be5abe6976eac278178c5da9317f"
+      "bytes": 743812,
+      "sha256": "60ccdbc952063c51f607a7961038d652adc56adc8e2ea39d108d960c85edd99b"
     },
     {
       "path": "site/data/atlas/factory-geometry.json",
@@ -5069,8 +5069,8 @@
     {
       "path": "site/data/atlas/ground_zero/ground_zero-sectors.json",
       "group": "runtime",
-      "bytes": 941602,
-      "sha256": "46d6e6d588ff39181fafa7c1dcc5fa9706719ccc6d9cc3e33818d3f4c8115f62"
+      "bytes": 952526,
+      "sha256": "5e8d53b106d7254470423fc0399822982b5b7fbaa9283618f8bed3138f162889"
     },
     {
       "path": "site/data/atlas/icebreaker/icebreaker-sectors.json",
@@ -5081,8 +5081,8 @@
     {
       "path": "site/data/atlas/interchange/interchange-sectors.json",
       "group": "runtime",
-      "bytes": 742796,
-      "sha256": "98499d1084f915781352859b888bdbbe0bb7146b6024cefcfcab7b89e7c1945e"
+      "bytes": 855517,
+      "sha256": "d1b67ef127ae492e04b8e102ea15c72148e467bc8af972119fa92737eb21adad"
     },
     {
       "path": "site/data/atlas/labs/labs-sectors.json",
@@ -5099,8 +5099,8 @@
     {
       "path": "site/data/atlas/lighthouse/lighthouse-sectors.json",
       "group": "runtime",
-      "bytes": 1255490,
-      "sha256": "8cf0712ae376f6731078f9085f5355a61807f7ca803a11a5eb0b8e6aa4240eb6"
+      "bytes": 1375945,
+      "sha256": "c1827f649e3c7582a1bd6d5dfc8a47b4e178171c8448f2ecaa43e4abc696e08d"
     },
     {
       "path": "site/data/atlas/reserve/reserve-sectors.json",
@@ -5111,14 +5111,14 @@
     {
       "path": "site/data/atlas/shoreline/shoreline-sectors.json",
       "group": "runtime",
-      "bytes": 805437,
-      "sha256": "a173da175d99c021f7780d7e711066d9352e3a0a8e9dded9261bfc0d5e1c4b61"
+      "bytes": 990861,
+      "sha256": "8ffe9d8c50a66cb68d77a01813c5ad8afa8fd45880291c07a4be1a19503cf0e7"
     },
     {
       "path": "site/data/atlas/streets/streets-sectors.json",
       "group": "runtime",
-      "bytes": 1723200,
-      "sha256": "5392a93cbbdaf04646c9fe08a390106250a0aa150334fb89a3cc07b9a86e457b"
+      "bytes": 1788523,
+      "sha256": "9b65a2c39e600910666027ea568fb0c672fe319ad010bd330f5426a90f11c260"
     },
     {
       "path": "site/data/atlas/terminal/terminal-sectors.json",
@@ -5129,8 +5129,8 @@
     {
       "path": "site/data/atlas/woods/woods-sectors.json",
       "group": "runtime",
-      "bytes": 718977,
-      "sha256": "641a9cf6be55704999c9e84716b52453b0c4a7c745ace59afbdd4c90d1e8574d"
+      "bytes": 885321,
+      "sha256": "82a5dddbac950c1349cfcd4fd6debc605af3e692076dc4ded9ab02a554662ff9"
     },
     {
       "path": "site/data/bosses/catalog.json",
@@ -5141,14 +5141,14 @@
     {
       "path": "site/data/bosses/manifest.json",
       "group": "runtime",
-      "bytes": 2091,
-      "sha256": "c848d15dffa0a145e1e20e00874415702d87656db2fa969c30b988c5986a41fa"
+      "bytes": 2238,
+      "sha256": "3c7c4b428e84c35a679857b26e95f952515781da88d153bbd73722ebe05c27f3"
     },
     {
       "path": "site/data/bosses/maps/customs.json",
       "group": "runtime",
       "bytes": 11442,
-      "sha256": "9762aade1bff368a6f930d3e6b19fe297cc6dc0ba4bce50262a4fc65211bde12"
+      "sha256": "94c4d4948d0c8c6dce4c08763beeec221f0ce28165ad5f23b72fd4c078c34743"
     },
     {
       "path": "site/data/bosses/maps/factory.json",
@@ -5160,7 +5160,7 @@
       "path": "site/data/bosses/maps/ground_zero.json",
       "group": "runtime",
       "bytes": 43744,
-      "sha256": "69cf2875526aef9aa7cda092f64b707a65a5e2d5ccd2c96cafef7807a6fa7ffd"
+      "sha256": "0e568f2a0f5d0ee241206793b5957c62aea96da24ffc8394e9bd7849ce5f7b6d"
     },
     {
       "path": "site/data/bosses/maps/icebreaker.json",
@@ -5172,7 +5172,7 @@
       "path": "site/data/bosses/maps/interchange.json",
       "group": "runtime",
       "bytes": 13639,
-      "sha256": "3cddd73c2cc1d01a6efcedcea41b0e34010ba518d6f6a39a51e1a301917876d6"
+      "sha256": "c0e7d65509e2317b7b618f682ecdf08855b739515d31b4bea17f8db8ca4c0342"
     },
     {
       "path": "site/data/bosses/maps/labs.json",
@@ -5190,7 +5190,7 @@
       "path": "site/data/bosses/maps/lighthouse.json",
       "group": "runtime",
       "bytes": 5776,
-      "sha256": "c6d047a0a68bb3eca1a16ceb7700ae0a2aa8cb8a6419dc2bdab5549e02678d55"
+      "sha256": "603fb83ea23a8985e706fe63522844974cf868c001643e1790ded906a0af8bb6"
     },
     {
       "path": "site/data/bosses/maps/reserve.json",
@@ -5202,13 +5202,13 @@
       "path": "site/data/bosses/maps/shoreline.json",
       "group": "runtime",
       "bytes": 16016,
-      "sha256": "87edb8b9db74de68e6e59fa3bcaaab47ba00533bacfce82abef81605821576b1"
+      "sha256": "c08ffe5a08a803c907c25c0ae251d502e3657c6369b4231d61a3ad6721d1975f"
     },
     {
       "path": "site/data/bosses/maps/streets.json",
       "group": "runtime",
       "bytes": 12283,
-      "sha256": "ef7abc8df8816dd0c34a5c8154fc77ee4a78922a0b192eb0cde5d4113ae04217"
+      "sha256": "06bc8ab98662fed5d4aaeda34dff85e392f4890ce1c963921833bafe1f5d60ea"
     },
     {
       "path": "site/data/bosses/maps/terminal.json",
@@ -5220,13 +5220,13 @@
       "path": "site/data/bosses/maps/woods.json",
       "group": "runtime",
       "bytes": 12535,
-      "sha256": "47056656195e5c857d8ebef6259a580d172eba28c6f2ad522bcccdf44021161e"
+      "sha256": "c08bfd9ea375f34faa570d8550922235213b7049349b5158890972ed102cc41e"
     },
     {
       "path": "site/data/building-cuts/customs.json",
       "group": "runtime",
-      "bytes": 25285,
-      "sha256": "8129edd998ef4a97a584ec4249a04a9a854148087e653dba1ce994137d89a83e"
+      "bytes": 15386,
+      "sha256": "35340d3cfea29c2f72642edf7f1bd2928173ffd7950be3c95ec1ce4b418743f4"
     },
     {
       "path": "site/data/building-cuts/factory.json",
@@ -5237,8 +5237,8 @@
     {
       "path": "site/data/building-cuts/ground_zero.json",
       "group": "runtime",
-      "bytes": 14883,
-      "sha256": "1329b233d54a5f8643ccd0f2debc05048e742ab4fb7801b1ab12709c7d30bd99"
+      "bytes": 9799,
+      "sha256": "73ea63a14e55e75c3d7397f9bb61a849b1c9119fbc0cb7efe9feba84f4bba39c"
     },
     {
       "path": "site/data/building-cuts/icebreaker.json",
@@ -5249,8 +5249,8 @@
     {
       "path": "site/data/building-cuts/interchange.json",
       "group": "runtime",
-      "bytes": 9001,
-      "sha256": "bf672cd248ef5ad051f1683ac93b3f758cf6041bde5cf8d24ebe8f2f44926afe"
+      "bytes": 5876,
+      "sha256": "cbd84ace78431d263f2f945fc6908d8d3ffd2363ace4d6ac67642019d6750ab1"
     },
     {
       "path": "site/data/building-cuts/labs.json",
@@ -5267,8 +5267,8 @@
     {
       "path": "site/data/building-cuts/lighthouse.json",
       "group": "runtime",
-      "bytes": 27369,
-      "sha256": "baa39e245cc702ddc88c0e1578d472c3c5e6d7f3a018c378db68815204a04329"
+      "bytes": 17395,
+      "sha256": "a74095c350b5d95ee12518701f3a14dd5eef3ad4c11ba2b6cb392cc942b9dfd4"
     },
     {
       "path": "site/data/building-cuts/reserve.json",
@@ -5279,14 +5279,14 @@
     {
       "path": "site/data/building-cuts/shoreline.json",
       "group": "runtime",
-      "bytes": 45873,
-      "sha256": "3dcc3b7c7f71d9ce7a57836ce329d34292dd0c512dfb3fa05ba73bc9d869b252"
+      "bytes": 29039,
+      "sha256": "ff1b9bb0a946eade16be535d274c5453b466a32d564ada79163d7d098d9e5a29"
     },
     {
       "path": "site/data/building-cuts/streets.json",
       "group": "runtime",
-      "bytes": 115817,
-      "sha256": "17f7acdf396c1526e5ed6b651b51ce640e9b89aec35adf9123c2a2c54f4ff94c"
+      "bytes": 75142,
+      "sha256": "6a34f7e9e032ff9ec47a9dd7eb19e9bd67d4ae37f0e81ae0411d32ccd164d202"
     },
     {
       "path": "site/data/building-cuts/terminal.json",
@@ -5297,8 +5297,8 @@
     {
       "path": "site/data/building-cuts/woods.json",
       "group": "runtime",
-      "bytes": 12741,
-      "sha256": "5569123ffe57a0ef196af11fa616c7847faa295569befcdd41312dd0739a375b"
+      "bytes": 8247,
+      "sha256": "70cce59c6dca9b838675fe64e846d9e176ed3aaa9a4df796da42181e012c73ad"
     },
     {
       "path": "site/data/customs-atlas.json",
@@ -5309,8 +5309,8 @@
     {
       "path": "site/data/customs-pois.json",
       "group": "runtime",
-      "bytes": 222444,
-      "sha256": "13a5c339afc85b2df90a07218abeca94b91d53052302c2678d0874a9802d9f0b"
+      "bytes": 226364,
+      "sha256": "6a0ee9d0e9fec8fe14b164e3eaa25e5babff851350ef88b8433cde869c929dab"
     },
     {
       "path": "site/data/customs-quests.json",
@@ -5603,8 +5603,8 @@
     {
       "path": "site/data/ground_zero-pois.json",
       "group": "runtime",
-      "bytes": 142461,
-      "sha256": "e78c36a32cd9b77d698d9ffe0b2f023cce8161c3c3f3ffaebce892a46aedaf69"
+      "bytes": 144377,
+      "sha256": "2fce5954a6ababe9783a1bb8c6e4b52ad2747d6004079eb9d253c194f8e7f30d"
     },
     {
       "path": "site/data/ground_zero-quests.json",
@@ -5657,8 +5657,8 @@
     {
       "path": "site/data/icons/factory/atlas.png",
       "group": "runtime",
-      "bytes": 854738,
-      "sha256": "1be00e2542f14e7070a811a097f47e9511c3dd2e902a12cc874a7c4553f96162"
+      "bytes": 868211,
+      "sha256": "25be53d776b4d4a3b7aca40c5a3e82a2bb196daa474ec7bf0c0782ee558e151b"
     },
     {
       "path": "site/data/icons/factory/backpack.webp",
@@ -5795,8 +5795,8 @@
     {
       "path": "site/data/icons/factory/manifest.json",
       "group": "runtime",
-      "bytes": 56597,
-      "sha256": "fddd3ec3cedea43ed2c2003d7067d7930265d27319eaed6b53a89cf3a567bf05"
+      "bytes": 57329,
+      "sha256": "0402251f075c9924413de33432e87d717f4dfcf52c829bf8cd81383c47dccc41"
     },
     {
       "path": "site/data/icons/factory/map-btr_stop.webp",
@@ -41021,8 +41021,8 @@
     {
       "path": "site/data/interchange-pois.json",
       "group": "runtime",
-      "bytes": 181207,
-      "sha256": "42963723890604a0ecec49ce8edc4a5bd061623b8b8b5abea9de1062a372ba55"
+      "bytes": 185665,
+      "sha256": "6fa1152224a3173c1127f6289e536fc6e66ee419a8d73fa5c3d1af78cfb1ecab"
     },
     {
       "path": "site/data/interchange-quests.json",
@@ -41093,8 +41093,8 @@
     {
       "path": "site/data/lighthouse-pois.json",
       "group": "runtime",
-      "bytes": 217913,
-      "sha256": "22708bf7d27c54b6a5ddff048381deb25c7fa199ad6c5c349103fbedf4c18425"
+      "bytes": 220183,
+      "sha256": "005773f9729bb3eae6dd099e0fe9b232a9fcfa7f4ba6f560eb83fd1ae62705a5"
     },
     {
       "path": "site/data/lighthouse-quests.json",
@@ -41249,8 +41249,8 @@
     {
       "path": "site/data/shoreline-pois.json",
       "group": "runtime",
-      "bytes": 230225,
-      "sha256": "3489078351085d106c548710380c8a36b97137a52c0a04bb87935ba3afa554b9"
+      "bytes": 233412,
+      "sha256": "2ffa09454d949e331791d97506d7ef0e929403b308c498965e8b5f1d2f718128"
     },
     {
       "path": "site/data/shoreline-quests.json",
@@ -41273,8 +41273,8 @@
     {
       "path": "site/data/streets-pois.json",
       "group": "runtime",
-      "bytes": 355265,
-      "sha256": "69daefbebd30922d9d3cdf964006752f15a3f72ff9c0b09a91bf4989551130c7"
+      "bytes": 361694,
+      "sha256": "a835ca284edc2a9dc2b2e01004c5f3ba098854201b66bd42c652ae18b082ad12"
     },
     {
       "path": "site/data/streets-quests.json",
@@ -43391,8 +43391,8 @@
     {
       "path": "site/data/volumes/customs.json",
       "group": "runtime",
-      "bytes": 39202,
-      "sha256": "6dc961ab8e88ceb48e29e9731d78e5e64c006e44a21c2e291d7727c82cdc9fed"
+      "bytes": 44343,
+      "sha256": "7e5418d5a1bdd2173d2a3fa964b5dbace411495923211f5589164c30c47251b8"
     },
     {
       "path": "site/data/volumes/factory.json",
@@ -43403,8 +43403,8 @@
     {
       "path": "site/data/volumes/ground_zero.json",
       "group": "runtime",
-      "bytes": 30611,
-      "sha256": "0886ded8fa009999c668a8b94ab64d8fbba5994f3fdb02a08bf03adc0e9c4c01"
+      "bytes": 32658,
+      "sha256": "1557d854200a74f5d1c2c7bde857c0ba4bc6834c89f7fd93a7b8ec238f7dcd1e"
     },
     {
       "path": "site/data/volumes/icebreaker.json",
@@ -43415,8 +43415,8 @@
     {
       "path": "site/data/volumes/interchange.json",
       "group": "runtime",
-      "bytes": 39576,
-      "sha256": "7be9784f0b2e68fefaf61d0a9691d2cc746dcea2c0690e2484f6431df31d11e5"
+      "bytes": 45767,
+      "sha256": "aaf3d41891be50c187e45c1d0bb9c916bf337058e35d46762a249a3fe05cd080"
     },
     {
       "path": "site/data/volumes/labs.json",
@@ -43433,8 +43433,8 @@
     {
       "path": "site/data/volumes/lighthouse.json",
       "group": "runtime",
-      "bytes": 133332,
-      "sha256": "b610851c0349730165744207e48a80e0b6e67d23077c66bb0ef49f4fa641cc1f"
+      "bytes": 135409,
+      "sha256": "645b15204d574f69bff87a3645adc5629f7a43b4b92a133cc7a64677c45b558d"
     },
     {
       "path": "site/data/volumes/reserve.json",
@@ -43445,14 +43445,14 @@
     {
       "path": "site/data/volumes/shoreline.json",
       "group": "runtime",
-      "bytes": 51779,
-      "sha256": "4e1dfd9267c44320ad767e87fa9b970976907dfddb7a9c62e68a81413cef718c"
+      "bytes": 54907,
+      "sha256": "a8b4baee3771143d3aa4edbe19e3c7c221beaa2a5674108c63ec50ebe7930415"
     },
     {
       "path": "site/data/volumes/streets.json",
       "group": "runtime",
-      "bytes": 80112,
-      "sha256": "884059cc3eb5bf06eb187496c06c3c7ad8cff4ec4f31e9513a429328261bdfec"
+      "bytes": 88345,
+      "sha256": "3f5dba1b57557f30d7465f01b02b22329bd7d0188ad1e561164cb8c6b0d05301"
     },
     {
       "path": "site/data/volumes/terminal.json",
@@ -43463,8 +43463,8 @@
     {
       "path": "site/data/volumes/woods.json",
       "group": "runtime",
-      "bytes": 94335,
-      "sha256": "1f2372c3a7b3c3d4cd543148cd8e7665e8088fb61c231fef523ba0d7fb2b8852"
+      "bytes": 95365,
+      "sha256": "b57927f992b062909b9572c8b67b4fa816cb7f7eab1bed35308bc3728319a081"
     },
     {
       "path": "site/data/woods-atlas.json",
@@ -43475,8 +43475,8 @@
     {
       "path": "site/data/woods-pois.json",
       "group": "runtime",
-      "bytes": 265971,
-      "sha256": "efce8c73b199aacc85d4a3b85a852167ba0cf2d93b01ac2ba8d2c924650c969e"
+      "bytes": 267959,
+      "sha256": "a54431b809489bddbcbee38e87daca56ff36f8e6c89b654663022705db9bb421"
     },
     {
       "path": "site/data/woods-quests.json",
@@ -43493,8 +43493,8 @@
     {
       "path": "site/previews/customs.webp",
       "group": "runtime",
-      "bytes": 109650,
-      "sha256": "77619838106e0c4139bd4877949fb2adee95356ea1302197b489c31197c637d9"
+      "bytes": 107778,
+      "sha256": "424f9d2fceb59b726f89811266496ddecbba26e841c3b20edf0482e526b4f994"
     },
     {
       "path": "site/previews/factory.webp",
@@ -43505,8 +43505,8 @@
     {
       "path": "site/previews/ground_zero.webp",
       "group": "runtime",
-      "bytes": 44676,
-      "sha256": "fc84218fc3844f67c848da2ed38ea35a7df6a1b8929fe3313c8ba1251d10c0d8"
+      "bytes": 44826,
+      "sha256": "5dca8cab9f2d3e14cce4b83feac715b3133aea81f34b25dddd8dea52ed812655"
     },
     {
       "path": "site/previews/icebreaker.webp",
@@ -43517,8 +43517,8 @@
     {
       "path": "site/previews/interchange.webp",
       "group": "runtime",
-      "bytes": 149404,
-      "sha256": "6527525ca3355cda8b2e7cb4fe0da5bdb844c3d95d2cd3df1685a42fe659aedf"
+      "bytes": 149592,
+      "sha256": "fa063205495344de3a68592c4d3edb439a09f26541bd66a33beb05ea017bac46"
     },
     {
       "path": "site/previews/labs.webp",
@@ -43535,14 +43535,14 @@
     {
       "path": "site/previews/lighthouse.webp",
       "group": "runtime",
-      "bytes": 49674,
-      "sha256": "63ce22724d4f866703fb17c6c07561b2120e7eb1fa612b29d145ef5d24bc5fd1"
+      "bytes": 48738,
+      "sha256": "0924b6b18b6f278b0e2a2df6a6603814f94368d19daa2e02e5e9a787d6aa7de4"
     },
     {
       "path": "site/previews/manifest.json",
       "group": "runtime",
-      "bytes": 7798,
-      "sha256": "72ab4451ea5aac1bbef800f0f5386354acec313df9985e46f496af1a9b98c24b"
+      "bytes": 8401,
+      "sha256": "7227260957a8bb6ce981432f8bd2236f663534c04d454246292881a5d7732962"
     },
     {
       "path": "site/previews/reserve.webp",
@@ -43553,14 +43553,14 @@
     {
       "path": "site/previews/shoreline.webp",
       "group": "runtime",
-      "bytes": 137438,
-      "sha256": "6a5d14ddc5a8b721bceb17425f57681a8a830aa4a42c4d1e04a0bd3627d75c9f"
+      "bytes": 143166,
+      "sha256": "4ab13ce40002117b6b8826f461996b0ed05b7f6c599762635f664516f0a24e90"
     },
     {
       "path": "site/previews/streets.webp",
       "group": "runtime",
-      "bytes": 83554,
-      "sha256": "11fc9a2112de23f658e1f4a287ec31ac48bd2706f4e15147d1e9a0c7bcb2482d"
+      "bytes": 83408,
+      "sha256": "60bd376c77f3685bdba0a63c83474c8be87204c8407a417f1fc6505b37a7335d"
     },
     {
       "path": "site/previews/terminal.webp",
@@ -43571,8 +43571,104 @@
     {
       "path": "site/previews/woods.webp",
       "group": "runtime",
-      "bytes": 100740,
-      "sha256": "4c1a58d14b76b5f4b6579ba5b66e1db394c3dfaec62e41cb178de0cb7554de59"
+      "bytes": 109130,
+      "sha256": "417d078fe45cb7793bfd3dfe38d4cac30745b5221fdd43c0078c47f79aeac5ee"
+    },
+    {
+      "path": "data/atlas/end_of_line-source.json",
+      "group": "inputs",
+      "bytes": 725,
+      "sha256": "3202381ccc99195823dcf0799b9a87943210b239df0d5c545ed1a37b0d41c70a"
+    },
+    {
+      "path": "data/atlas/un-areas.json",
+      "group": "inputs",
+      "bytes": 24348,
+      "sha256": "52e801936c412f50b70825b41cf3004dce9ccb472f5f531a62993cd4df60d3d0"
+    },
+    {
+      "path": "site/data/atlas/end_of_line/end_of_line-sectors.json",
+      "group": "runtime",
+      "bytes": 699380,
+      "sha256": "a94150bf80db997ad16e6e8b5d6fee42787f28e13e92a2987ae366226c686955"
+    },
+    {
+      "path": "site/data/bosses/maps/end_of_line.json",
+      "group": "runtime",
+      "bytes": 161,
+      "sha256": "db35b3e0bacf46abc7025b887f1518b0dc5b212b2e532b98ba8ce744ec991982"
+    },
+    {
+      "path": "site/data/building-cuts/end_of_line.json",
+      "group": "runtime",
+      "bytes": 592,
+      "sha256": "08c6aff836d7ccd5f32969b25169264ec02e0b6934c7f21dfadd831a10183b36"
+    },
+    {
+      "path": "site/data/end_of_line-atlas.json",
+      "group": "runtime",
+      "bytes": 1172653,
+      "sha256": "0cffe8eb86161bbe1de7224f2079bd5ebfc596d0c563550b1d8976ec4f2b0ddc"
+    },
+    {
+      "path": "site/data/end_of_line-pois.json",
+      "group": "runtime",
+      "bytes": 49421,
+      "sha256": "6c35e3d367bcd624575e3c9b1b8619e7e2bc8cbaaf9da004dd0c9958e56b30d9"
+    },
+    {
+      "path": "site/data/end_of_line-quests.json",
+      "group": "runtime",
+      "bytes": 841,
+      "sha256": "e6feea7bebcdd4f301c33ed8a9fd7030e720228423c368b8d3e7e08985569089"
+    },
+    {
+      "path": "site/data/end_of_line-regions.json",
+      "group": "runtime",
+      "bytes": 4054,
+      "sha256": "816f79f70dda7e3a06a696753f5302b0f834676db9315693c003bf73442eecfc"
+    },
+    {
+      "path": "site/data/point-values/end_of_line.json",
+      "group": "runtime",
+      "bytes": 241244,
+      "sha256": "8b9ae19e3513f7e5f69b56fb180bcd3b39ad928159627db0ff6949bdc24e7343"
+    },
+    {
+      "path": "site/data/tasks/maps/end_of_line.json",
+      "group": "runtime",
+      "bytes": 841,
+      "sha256": "e6feea7bebcdd4f301c33ed8a9fd7030e720228423c368b8d3e7e08985569089"
+    },
+    {
+      "path": "site/data/tasks/volumes/end_of_line.json",
+      "group": "runtime",
+      "bytes": 144,
+      "sha256": "95e4c1cce39f05a2e03a9f4be09b9c393028da3a8d17b09d411156102d598562"
+    },
+    {
+      "path": "site/data/volumes/end_of_line.json",
+      "group": "runtime",
+      "bytes": 4580,
+      "sha256": "df05e7789dc526c1755a2ab009b034b31c95b181290160d5b7704c40fec5d599"
+    },
+    {
+      "path": "site/previews/end_of_line.webp",
+      "group": "runtime",
+      "bytes": 21434,
+      "sha256": "003e4191132a38a151032ca0d0afa64d3d2c4010191955afaf4a35301834cba1"
+    },
+    {
+      "path": "site/data/icons/factory/map-un-post.svg",
+      "group": "runtime",
+      "bytes": 541,
+      "sha256": "a33130fa7a2ff0ac3a14a91fa03ccd181d021707e9922a13ae9b98913d6b035e"
+    },
+    {
+      "path": "site/data/icons/factory/map-un-zone.svg",
+      "group": "runtime",
+      "bytes": 455,
+      "sha256": "bb2748bb8405bbc732209b5e930a0f60e4cb95172ca77c5f16a6b4a640aa8d9b"
     }
   ]
 }

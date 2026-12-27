@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {buildRegionArrival} from '../site/atlas-region-arrivals.js';
 import {requestedMaps} from './lib/atlas-build-maps.mjs';
+import {atlasToUnity} from './lib/factory-data.mjs';
 
 const root=path.resolve(import.meta.dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
@@ -29,6 +30,23 @@ const source={
 };
 fs.copyFileSync(path.join(root,'data/regions/tarkov-dev-LICENSE'),path.join(output,'regions-LICENSE.txt'));
 for(const map of requestedMaps()){
+  if(map.id==='end_of_line'){
+    const names={
+      eol_elevator_shaft_visit:['电梯井','Elevator shaft'],eol_ruaf_checkpoint_visit:['俄军检查站','RUAF checkpoint'],
+      eol_povodyr_prisoners_room_visit:['囚室','Prisoners room'],eol_ventilation_shaft_visit:['通风井','Ventilation shaft'],
+      eol_laboratory_hall_search:['实验室大厅','Laboratory hall'],eol_laboratory_experiment_zone_search:['实验区','Experiment zone'],
+      eol_terragroup_openspace_visit:['开放办公区','Open office'],eol_laboratory_security_room_search:['安保室','Security room'],
+      eol_reactor_hall_visit:['反应堆大厅','Reactor hall'],eol_prapor_relay_med_floor:['医疗层','Medical floor'],
+      eol_admin_block_kill_zone:['行政区','Administration'],eol_prapor_relay_control_room:['控制室','Control room'],
+    };
+    const scene=JSON.parse(read(`work/tarkmap/out/${map.atlas}/gamedata.json`));
+    const labels=scene.quest_triggers.filter(p=>p.active&&Object.hasOwn(names,p.name)).map((p,i)=>({
+      id:`${map.id}-region-${i}`,name:names[p.name][0],en:names[p.name][1],kind:'area',position:atlasToUnity(p.pos),
+      floor:null,priority:2,minPixelsPerMeter:0,overviewFor:[],sourceHeight:null,heightMethod:'client-trigger',aliases:[],sourceId:p.name
+    }));
+    fs.writeFileSync(path.join(output,map.id+'-regions.json'),JSON.stringify({map:map.id,source:{name:'Atlas',notice:'名称按场景触发器翻译，位置为触发区域中心。'},labels,emptyReason:null}));
+    continue;
+  }
   const id=map.id,data=maps.find(m=>m.normalizedName===map.dev)?.maps.find(m=>m.projection==='interactive');
   if(namesOnly){
     const current=JSON.parse(read(`site/data/${id}-regions.json`));

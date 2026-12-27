@@ -56,7 +56,7 @@ function spawnGroup(points,envelope){
 export function buildFixedKeyIndex(data){
   const byTemplate=new Map(),byPoint=new Map(),extraPoints=[];
   for(const p of data.points){
-    if(p.kind!=='loose'||!valid(p.position)||p.outsideClientEnvelope||p.active===false)continue;
+    if(p.kind!=='loose'||p.positionSource==='atlas-client-only'||!valid(p.position)||p.outsideClientEnvelope||p.active===false)continue;
     const tpl=dedicatedKey(p,data);
     if(!tpl)continue;
     if(!byTemplate.has(tpl))byTemplate.set(tpl,new Map());

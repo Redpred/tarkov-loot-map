@@ -31,7 +31,7 @@ export function filterMapPoints(points,{low=-Infinity,high=Infinity,loot,auxilia
     if(!point.position||point.outsideClientEnvelope||(!floorOf&&!heightTest(point,low,high)))continue;
     const isLoot=loot(point),isAux=auxiliary(point);
     if(floorOf&&(isLoot||isAux)){
-      const floor=floorOf(point.position);
+      const floor=floorOf(point.position,point);
       floorCounts.set(floor,(floorCounts.get(floor)||0)+1);
       if(floor!==floorId)continue;
     }

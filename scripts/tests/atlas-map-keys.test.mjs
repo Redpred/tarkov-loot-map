@@ -135,7 +135,6 @@ test('all 13 generated maps expose every recorded keyed door with unchanged Unit
     }
   }
   assert.ok(keys>=200);assert.ok(doors>=230);
-  // The source contains one internal City key with no published item image;
-  // the UI uses an explicit key outline, never another item's image.
-  assert.deepEqual(missing,['63a39e0f64283b5e9c56b282']);
+  // One City reference and two client-only door references have no matching icon.
+  assert.deepEqual(missing.sort(),['63a39e0f64283b5e9c56b282','5c99f98d86f7745c314214b3','6b0cdddbc894c2293f00fe40'].sort());
 });

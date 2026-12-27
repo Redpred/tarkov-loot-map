@@ -34,7 +34,7 @@ const notes = `# 塔科夫物资地图 ${pkg.version} · Windows 预览版
 
 支持 Windows 10/11 x64，与网站共用首页、三维地图、任务和设置界面。客户端可直接读取随安装包提供的地图资源，并支持截图定位和本地保存设置与任务进度。
 
-${verification.offlineResources ? '本安装包内置 13 张地图的低档模型、长边最多 128 像素的贴图和完整装饰。运行这个 EXE 安装后，即可按默认设置离线打开地图。安装及临时解压建议预留 10 GiB。' : '此程序包用于升级已安装的客户端，复用磁盘上的地图模型和贴图。首次安装请使用完整离线包。'}
+${verification.offlineResources ? '本安装包内置全部地图的低档模型、长边最多 128 像素的贴图和完整装饰。运行这个 EXE 安装后，即可按默认设置离线打开地图。安装及临时解压建议预留 10 GiB。' : '此程序包用于升级已安装的客户端，复用磁盘上的地图模型和贴图。首次安装请使用完整离线包。'}
 
 需要手动补充缺失资源时，可使用匹配的[地图资源整合包](https://github.com/${resourceRelease.repository}/releases/tag/${resourceRelease.tag})。下载 shared 公共包与所需地图的全部编号 ZIP 后，关闭客户端，将 ZIP 中的 map-resources 合并到安装目录。
 

@@ -71,9 +71,12 @@ def main():
         if args.maps and mid not in args.maps.split(','):
             continue
         task, poi = read(file), read(site / f'data/{mid}-pois.json')
-        if any(value['sources']['spt']['eftBuild'] != build for value in (task, poi)):
+        sources = [value['sources'] for value in (task, poi)]
+        if not args.maps and all(not s.get('spt') and s.get('atlas', {}).get('eftBuild', 0) > build for s in sources):
+            continue
+        if any((s.get('spt') or s.get('atlas') or {}).get('eftBuild') != build for s in sources):
             raise ValueError(f'{mid}: point data and copied client build differ')
-        rows = task['points'] + poi['points']
+        rows = [p for p in task['points'] + poi['points'] if p.get('eftBuild', build) == build]
         # Spawn sphere references are also inventoried in these scenes, but are
         # not assumed to be playable region bounds (often a default 50 m sphere).
         # Only actual zone-bearing POIs determine the requested scene set.
@@ -122,7 +125,7 @@ def main():
         objects = sf.objects
         cache, matrices, enabled = {}, {}, {}
         relevant = set(decoder.EXFIL_CLASSES) | set(decoder.QUEST_TRIGGER_CLASSES) | {
-            'Minefield', 'SniperFiringZone', 'MineDirectional', 'TransitPoint', 'SpawnPointMarker'
+            'Minefield', 'SniperFiringZone', 'MineDirectional', 'TransitPoint', 'SpawnPointMarker', 'InteractiveArtilleryZone'
         }
 
         def tree(pid):

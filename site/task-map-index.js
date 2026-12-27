@@ -36,7 +36,11 @@ export function createTaskMapIndex({catalog,data,mapId,itemIndex=createItemIndex
     const result={objective:o,points,candidate: candidate||isCollect,hint,relevant:points.size>0||applicable};cache.set(key,result);return result;
   }
   return {
-    entries(selected){return selected.flatMap(id=>{const task=tasks.get(id);if(!task)return [];const objectives=task.objectives.map(o=>objective(task,o)).filter(o=>o.relevant);return objectives.length?[{task,objectives}]:[];});},
+    entries(selected){
+      // Generic collection and kill objectives also need a supported task package.
+      if(data.sources?.clientOnly&&!data.questSources?.sources?.spt)return [];
+      return selected.flatMap(id=>{const task=tasks.get(id);if(!task)return [];const objectives=task.objectives.map(o=>objective(task,o)).filter(o=>o.relevant);return objectives.length?[{task,objectives}]:[];});
+    },
     active(entries,store){const points=new Set();if(!store.mapEnabled(mapId))return points;for(const entry of entries){if(!store.taskVisible(mapId,entry.task.id))continue;for(const row of entry.objectives)if(store.objectiveVisible(mapId,entry.task.id,row.objective.id))for(const p of row.points)points.add(p);}return points;},
   };
 }

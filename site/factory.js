@@ -56,7 +56,7 @@ import {createVolumeLayer} from './atlas-volume-layer.js';
 import {attachMapVolumes,readMapVolumes} from './atlas-volume-data.js';
 import {createBuildingCutUniforms} from './atlas-building-cut-shader.js';
 import {createBuildingCutView} from './atlas-building-cut-view.js';
-import {readBossResources,loadBossData,attachBossPoints} from './boss-data.js';
+import {readBossResources,loadBossData,attachBossPoints,clientBossLayer} from './boss-data.js';
 import {createMapBosses} from './atlas-bosses.js';
 import {createScreenshotLocationUI} from './atlas-screenshot-location-ui.js';
 import {screenshotWithinBounds} from './atlas-screenshot-location.js';
@@ -87,7 +87,7 @@ const layout=createFloatingLayout(MAP.id);
 const interfaceKey=mapInterfaceKey(MAP.id),savedInterface=readPagePreferences(interfaceKey);
 let cameraScene,cameraSaveTimer;
 let pointTypes,itemSearch,myTasks,mapKeys,mapFilters,mapItemIndex,ammoTree,heightRange,bossUI,bossData;
-let pointLayer,linkedLoot=null;
+let pointLayer,clientBosses,linkedLoot=null;
 let previousHeight=null;
 const buildingCutView=createBuildingCutView(),buildingCutGPU=createBuildingCutUniforms();
 const pointSelection=createPointSelection(MAP.id);
@@ -328,7 +328,11 @@ function applySceneQuality(groups=state.groups){
 }
 function render(now,immediate=false){
   renderRequest=0;
-  if(document.hidden||pageSuspended){requested=false;return;}
+  // Keep the last complete frame while a different floor's camera and markers
+  // are already selected. showFloorImage redraws as soon as both layers commit.
+  if(document.hidden||pageSuspended||(flatMode()&&floorMap?.loaded&&floorMap.loaded!==flatFloor)){
+    requested=false;return;
+  }
   if(!immediate&&now-lastRender<1000/viewSettings.maxFps-1){renderRequest=requestAnimationFrame(render);return;}
   requested=false;lastRender=now;
   if(now-lastOverlay>=1000/viewSettings.markerHz){
@@ -366,13 +370,20 @@ function resizeViewport(){
   sectorStreamer?.update();invalidate();
 }
 new ResizeObserver(resizeViewport).observe(viewport);
-const pointColor=p=>(mapUI.mode==='value'&&state.lootIds?.has(p.id)&&mapFilters?.color(p))||(p.kind==='poi'?(p.poiTypes.some(t=>['mine','sniper_zone'].includes(t))?'#f3a887':'#b1ddba'):p.joinStatus==='client-only'?COLORS.unknown:p.forced?COLORS.forced:COLORS[p.kind]);
+function pointColor(p){
+  if(p.kind==='poi'){
+    if(p.poiTypes.includes('un_zone')||p.poiTypes.includes('un_post'))return '#59caff';
+    return p.poiTypes.some(t=>['mine','sniper_zone'].includes(t))?'#f3a887':'#b1ddba';
+  }
+  return (mapUI.mode==='value'&&state.lootIds?.has(p.id)&&mapFilters?.color(p))||(p.joinStatus==='client-only'?COLORS.unknown:p.forced?COLORS.forced:COLORS[p.kind]);
+}
 const itemName=tpl=>state.data.items[tpl]?.zh||tpl;
 function title(p){
   if(p.quest)return [...new Set((pointTypes?.taskReferences(p)||p.questObjectives).map(ref=>ref.name))].join(' / ');
   if(p.kind==='poi')return p.label;
   if(p.kind==='container')return itemName(p.containerTpl);
   const root=p.candidates?.filter(c=>c.weight==null||c.weight>0)||[];
+  if(!root.length&&p.positionSource==='atlas-client-only')return '散落点 · 候选待核实';
   return root.length===1?itemName(root[0].tpl):`散落物资 · ${new Set(root.map(c=>c.tpl)).size} 种候选`;
 }
 function syncHeightControls(){
@@ -396,7 +407,7 @@ function syncHeightControls(){
       if(mapFloors.length>7){
         copy.title=button.textContent;
         copy.setAttribute('aria-label',button.textContent);
-        copy.textContent=button.textContent.replace(/^地下\s*(\d+)\s*层$/,'B$1').replace(/^(\d+)\s*层$/,'$1F');
+        copy.textContent=mapFloors.find(f=>f.id===button.dataset.floor)?.shortName||button.textContent.replace(/^地下\s*(\d+)\s*层$/,'B$1').replace(/^(\d+)\s*层$/,'$1F');
       }
       return copy;
     }));
@@ -510,7 +521,7 @@ function fit({framePanels=true}={}){
   mapCenter.copy(center);
   initialSpan=Math.max(Math.max(...zs)-Math.min(...zs)+18,(Math.max(...xs)-Math.min(...xs)+18)*viewport.clientHeight/viewport.clientWidth);
   if(flatMode()&&floorMap){
-    const {min,max}=floorMap.visibleBounds;
+    const {min,max}=mapFloors.find(f=>f.id===flatFloor)?.visibleBounds||floorMap.visibleBounds;
     center.set((min[0]+max[0])/2,0,-(min[2]+max[2])/2);mapCenter.copy(center);
     initialSpan=Math.max((max[2]-min[2])*1.04,(max[0]-min[0])*viewport.clientHeight/viewport.clientWidth*1.04);
   }
@@ -524,7 +535,7 @@ function fit({framePanels=true}={}){
   controls.update();
   if(framePanels&&flatMode()&&floorMap){
     // Keep the old frustum as the basis of persisted zoom and manual navigation.
-    const frame=layout.overview(viewport),{min,max}=floorMap.visibleBounds;
+    const frame=layout.overview(viewport),{min,max}=mapFloors.find(f=>f.id===flatFloor)?.visibleBounds||floorMap.visibleBounds;
     const units=1.04*Math.max((max[0]-min[0])/frame.width,(max[2]-min[2])/frame.height);
     camera.zoom=THREE.MathUtils.clamp(initialSpan/(viewport.clientHeight*units),controls.minZoom,controls.maxZoom);
     const pan=new THREE.Vector3(-frame.x,frame.y,0).applyQuaternion(camera.quaternion)
@@ -679,8 +690,9 @@ function refreshRegionVolumes(){
   const options={...floorBounds(),...buildingCutOptions(),band:'all',firstPerson:Boolean(firstPerson.mode),background:currentMapPalette.background};
   regionVolumes.update(regionLabels.volumeLabels(options).filter(p=>!floorMap||activeFloor()==='all'||onDisplayedFloor(p,options.low,options.high)),options);
 }
+function pointFloor(entry){return entry.displayFloor||floorMap.floorAt(entry.position);}
 function onDisplayedFloor(entry,low,high){
-  if(floorMap&&activeFloor()!=='all')return entry.position&&floorMap.floorAt(entry.position)===activeFloor();
+  if(floorMap&&activeFloor()!=='all')return entry.position&&pointFloor(entry)===activeFloor();
   return buildingCutView.visible(entry,low,high);
 }
 const resultBatch=80;
@@ -719,10 +731,15 @@ function refresh(){
   const {low,high}=floorBounds(),valueMode=mapUI.mode==='value';
   const base={data:state.data,index:mapItemIndex,types:mapFilters?.matchesKind||(()=>true),priceIds:mapFilters?.priceIds??null,pointMatches:mapFilters?.matches};
   const selectedUnion=createPointUnionMatcher({types:p=>pointTypes.matches(p)||bossUI?.matches(p),items:p=>itemSearch?.matches(p),ammo:p=>ammoTree?.matches(p),tasks:p=>myTasks?.matches(p),keys:p=>mapKeys?.matches(p)});
-  const union=p=>p===linkedLoot?.point||((!p.bossPoint||bossUI?.eligible(p))&&selectedUnion(p));
+  const showCandidates=clientBosses&&pointSelection.keys.has(clientBosses.key);
+  const union=p=>{
+    if(p.clientBossCandidate)return showCandidates;
+    if(showCandidates&&clientBosses.originals.has(p.id))return false;
+    return p===linkedLoot?.point||((!p.bossPoint||bossUI?.eligible(p))&&selectedUnion(p));
+  };
   const valueMatcher=createLootMatcher(base);
   const result=filterModePoints(valueMode?state.data.points:pointLayer,{mode:mapUI.mode,low,high,heightTest:onDisplayedFloor,pointMatch:union,valueMatch:valueMatcher,
-    floorOf:flatMode()&&floorMap?position=>floorMap.floorAt(position):null,floorId:flatFloor});
+    floorOf:flatMode()&&floorMap?(_,point)=>pointFloor(point):null,floorId:flatFloor});
   state.visible=result.visible;state.lootIds=result.lootIds;
   if(linkedLoot&&!state.visible.includes(linkedLoot.point))linkedLoot=null;
   if(!$('pointPreview').hidden&&!state.visible.includes(state.selected)){
@@ -829,7 +846,7 @@ function viewMatches(){
 }
 function choose(p,focus=false){
   if(!p)return;
-  if(focus&&floorMap&&activeFloor()!=='all')setFactoryFloor(floorMap.floorAt(p.position));
+  if(focus&&floorMap&&activeFloor()!=='all')setFactoryFloor(pointFloor(p));
   layout.openDetails();previewPoint(p);
   if(focus)centerPoint(p,true);
   if(p.kind==='poi'){showPoiDetails(p);addPointActions(p);return;}
@@ -839,6 +856,9 @@ function choose(p,focus=false){
   const candidates=[...grouped.values()].sort((a,b)=>b.weight-a.weight);
   $('details').scrollTop=0;
   $('details').innerHTML=`<div class="point-type">${p.kind==='container'?'容器':'散落物资'}</div><h2>${iconHtml(p,'detail-point-icon')}${escape(title(p))}</h2><div class="coordinate">X ${p.position.x.toFixed(1)} · Y ${p.position.y.toFixed(1)} · Z ${p.position.z.toFixed(1)}</div><button id="editPointIcon">更换图标</button><div class="detail-divider"></div><h3 class="pool-title">候选物品 <span>${candidates.length} 种</span></h3><div class="pool-note">权重不代表实际刷新率。</div>${p.joinStatus==='client-only'?'<p>物资池未收录。</p>':''}${candidates.map(it=>`<div class="item-row"><div class="name"><span title="${escape(state.data.items[it.tpl]?.en)}">${escape(itemName(it.tpl))}</span><b title="候选权重">${it.forced?'强制项':it.unknown?'—':it.weight.toLocaleString('en-US',{maximumFractionDigits:4})}</b></div>${it.included.size?`<details class="included"><summary>附带物品</summary>${[...it.included.values()].map(c=>`<div>${escape(itemName(c.tpl))} × ${c.count}</div>`).join('')}</details>`:''}</div>`).join('')}`;
+  if(p.kind==='loose'&&p.positionSource==='atlas-client-only'){
+    $('details').querySelector('.pool-note').textContent=candidates.length?'仅列出可识别的场景候选，刷新率未知。':'客户端记录了位置，候选物品待核实。';
+  }
   const fixed=pointTypes.fixedKeys.byPoint.get(p.id);
   if(fixed){
     const {entry,row}=fixed;
@@ -879,7 +899,7 @@ function showPoiDetails(p){
   if(p.bossPoint&&bossUI){bossUI.openPoint(p);return;}
   $('details').scrollTop=0;
   const item=p.keyId||p.weaponId,types=p.poiTypes;
-  const note=types.includes('boss')?'候选区域，非固定出生点。':types.includes('sniper_zone')?'越界狙击区，不是狙击 Scav。':types.includes('mine')?'危险范围仅供参考。':types.some(t=>t.startsWith('extract_')||t==='transit')?'开放条件以对局为准。':'';
+  const note=p.clientBossCandidate||types.includes('un_zone')||types.includes('un_post')?p.note:types.includes('boss')?'候选区域，非固定出生点。':types.includes('sniper_zone')?'越界狙击区，不是狙击 Scav。':types.includes('mine')?'危险范围仅供参考。':types.some(t=>t.startsWith('extract_')||t==='transit')?'开放条件以对局为准。':'';
   $('details').innerHTML=`<h2>${iconHtml(p,'detail-point-icon')}${escape(types.includes('locked_door')?'上锁的门':title(p))}</h2>${p.originalLabel&&p.originalLabel!==p.label?`<p class="poi-original-name" lang="en">${escape(p.originalLabel)}</p>`:''}<div class="coordinate">X ${p.position.x.toFixed(1)} · Y ${p.position.y.toFixed(1)} · Z ${p.position.z.toFixed(1)}</div>${note?`<p>${escape(note)}</p>`:''}<button id="editPointIcon">更换图标</button>${item?`<h3>${p.keyId?'对应钥匙':'固定武器'}</h3><div class="poi-key">${itemIconHtml(item)}<span>${escape(itemName(item))}</span></div>`:''}${types.includes('locked_door')&&!p.keyId?'<p>钥匙或开启方式未收录。</p>':''}`;
   mapKeys?.appendDoorLinks(p,$('details'));
   $('editPointIcon').onclick=()=>iconEditor.open(p);
@@ -895,7 +915,7 @@ function locateBossPoint(id){
 function locateKeyPoint(point){
   mapUI.showTab('point',false);
   if(firstPerson.mode)leaveFirstPerson('top');
-  if(flatMode())setFactoryFloor(floorMap.floorAt(point.position));
+  if(flatMode())setFactoryFloor(pointFloor(point));
   else if(state.cut<point.position.y+1)setHeightCut(point.position.y+1);
   updateGeometry();
   camera.zoom=Math.min(controls.maxZoom,Math.max(camera.zoom,initialSpan/45));
@@ -1134,6 +1154,7 @@ export async function startMap(){
   $('cutHeight').min=heightRange.min;$('cutHeight').max=heightRange.max;$('cutHeight').step='any';
   const savedHeight=savedInterface.height;
   if(savedHeight?.band==='custom'&&Number.isFinite(savedHeight.cut))setHeightCut(savedHeight.cut);
+  else if(!savedHeight&&MAP.initialCut!=null)setHeightCut(MAP.initialCut);
   else setHeightCut(heightRange.max,'all');
   const prepared=await preparedPromise;
   let poiWarning='',regionData;
@@ -1166,6 +1187,8 @@ export async function startMap(){
   // layer. Keep the prepared item, price and task indexes intact.
   const fixedKeys=buildFixedKeyIndex(d);
   pointLayer=fixedKeys.extraPoints.length?[...d.points,...fixedKeys.extraPoints]:d.points;
+  clientBosses=clientBossLayer(d,bossData?.map);
+  if(clientBosses.points.length)pointLayer=[...pointLayer,...clientBosses.points];
   for(const p of pointLayer){
     const base=p.kind==='poi'?{mode:'poi',key:p.icon,label:p.poiTypes.map(t=>POI_TYPES[t][0]).join(' / '),description:p.note}:classifyPointMarker(p,d,markerIcons.manifest);baseMarkerDescriptors.set(p.id,base);
     markerDescriptors.set(p.id,resolveMarker(p,base,iconSettings,markerIcons.manifest.entries));
@@ -1177,6 +1200,11 @@ export async function startMap(){
   pointTypes=createPointTypesUI(d,$('pointTypes'),refreshFilter,{foldout:layout.foldout,selection:pointSelection,mapId:MAP.id,
     fixedKeys,locate:locateKeyPoint,floorName:position=>mapFloors.find(f=>f.id===floorMap.floorAt(position))?.name});
   if(bossData)bossUI=createMapBosses({catalog:bossData.catalog,map:bossData.map,selection:pointSelection,host:$('pointTypes'),foldout:layout.foldout,details:$('details'),onChange:refreshFilter,
+    candidates:clientBosses.points,onCandidates:()=>{
+      if(!flatMode())return;
+      const floors=clientBosses.points.map(pointFloor);
+      if(!floors.includes(flatFloor))setFactoryFloor(floors.includes('first')?'first':floors[0]);
+    },
     onOpen:point=>{layout.openDetails();if(!point){$('pointPreview').hidden=true;state.selected=null;refresh();}},onLocate:locateBossPoint});
   itemSearch=createItemSearch({data:d,mapId:MAP.id,input:$('search'),sectionHost:$('targetItemSection'),iconHtml:itemIconHtml,onChange:refreshFilter,index:sharedItemIndex,taskPoints:pointTypes});
   ammoTree=createAmmoTree({host:$('pointTypes'),index:sharedItemIndex,selection:pointSelection,onChange:refreshFilter,foldout:layout.foldout,rememberSection:layout.rememberSection});
@@ -1185,7 +1213,11 @@ export async function startMap(){
   if(mapUI.mode==='value')mapFilters.activate();
   myTasks=createMyTasks({data:d,mapId:MAP.id,host:$('myTaskSection'),iconHtml:itemIconHtml,onChange:refreshFilter,preparedIndex:prepared?.taskIndex,itemIndex:sharedItemIndex,selection:pointSelection,rememberSection:layout.rememberSection});
   $('poiCoverage').textContent=poiWarning;$('poiCoverage').hidden=!poiWarning;
-  mapUI.bindShortcuts(pointTypes,pointSelection);
+  mapUI.bindShortcuts(pointTypes,pointSelection,keys=>{
+    if(!flatMode()||!keys.includes('poi:un_zone'))return;
+    const floors=pointLayer.filter(p=>p.poiTypes?.includes('un_zone')).map(pointFloor);
+    if(floors.length&&!floors.includes(flatFloor))setFactoryFloor(floors[0]);
+  });
   $('selectAllTypes').onclick=()=>{pointSelection.setMany([...pointTypes.keys,...(ammoTree?.keys||[]),...(mapKeys?.keys||[]),...(myTasks?.keys||[]),...(bossUI?.keys||[])],true);};$('clearAllTypes').onclick=()=>pointSelection.clear();pointSelection.subscribe(refreshFilter);
   let editor;
   iconEditor={open(point){
@@ -1195,6 +1227,8 @@ export async function startMap(){
   $('openIconSettings').disabled=false;$('openIconSettings').onclick=()=>iconEditor.open();
   $('iconLibraryStatus').textContent=settingsWarning;$('iconLibraryStatus').hidden=!settingsWarning;
   $('versionNote').textContent=`游戏版本 ${d.sources.atlas.clientVersion||'未知'} · ${d.sources.spt?(d.sources.versionMatch?'物资数据适配当前版本':'物资数据与游戏版本存在差异'):'物品池未收录'}`;
+  if(d.poiSources?.sources?.untar)$('versionNote').textContent=`UN 场景 ${d.poiSources.sources.untar.eftBuild} · 基础地图与物资 ${d.sources.atlas.eftBuild}`;
+  if(d.sources.clientOnly)$('versionNote').textContent=`场景 ${d.sources.atlas.eftBuild} · 容器物品池与刷新率未知`;
   syncHeightControls();
   $('floors').onclick=e=>{if(e.target.dataset.floor)setFactoryFloor(e.target.dataset.floor);};
   $('cutHeight').oninput=()=>{setHeightCut(+$('cutHeight').value,'custom',true);updateGeometry();refresh();};
@@ -1252,13 +1286,19 @@ function streamScene(preparedScene,readSaved,transformUnit){
 function setFactoryFloor(id){
   if(!flatMode()||!mapFloors.some(f=>f.id===id)||(flatFloor===id&&floorMap.loaded===id))return;
   flatFloor=id;savePagePreferences(interfaceKey,{flatFloor:id});
+  if(mapFloors.find(f=>f.id===id)?.visibleBounds)fit();
   void showFloorImage();
   syncHeightControls();refreshFilter();
 }
 async function showFloorImage(){
   const id=flatFloor;
-  invalidate();
-  if(!floorMap.isWarm(id))setSceneStatus('正在读取'+mapFloors.find(f=>f.id===id).name+'地图…');
+  const loading=()=>setSceneStatus('正在读取'+mapFloors.find(f=>f.id===id).name+'地图…');
+  // Avoid flashing the loading banner for a short local decode.
+  let timer;
+  if(floorMap.loaded){
+    setSceneStatus();
+    timer=setTimeout(()=>{if(flatMode()&&flatFloor===id&&floorMap.loaded!==id)loading();},180);
+  }else if(!floorMap.isWarm(id))loading();
   try{
     if(await floorMap.show(id,()=>state.geometry&&flatMode()) && flatMode() && flatFloor===id){
       setSceneStatus();
@@ -1266,7 +1306,15 @@ async function showFloorImage(){
       lastOverlay=-Infinity;
       render(performance.now(),true);
     }
-  }catch(error){setSceneStatus('楼层图读取失败 · 点击重试',showFloorImage,error);}
+  }catch(error){
+    if(!flatMode()||flatFloor!==id)return;
+    if(floorMap.loaded){
+      flatFloor=floorMap.loaded;savePagePreferences(interfaceKey,{flatFloor});
+      if(mapFloors.find(f=>f.id===flatFloor)?.visibleBounds)fit();
+      syncHeightControls();refreshFilter();
+    }
+    setSceneStatus('楼层图读取失败 · 点击重试',()=>setFactoryFloor(id),error);
+  }finally{clearTimeout(timer);}
 }
 function releaseWholeScene(){
   if(!wholeScene)return;
@@ -1356,7 +1404,7 @@ function applyPageMapRequest(url){
     dismissPoint();mapUI.showTab('point',false);layout.closeFilters();
     if(!flatMode())setMode('top');
     if(!state.geometry)setGeometryVisible(true);
-    setFactoryFloor(floorMap.floorAt(point.position));
+    setFactoryFloor(pointFloor(point));
     // Only show this point for the preview. Leave the saved point and item filters intact.
     linkedLoot={point,tpl};refreshFilter();
     camera.zoom=Math.min(controls.maxZoom,Math.max(camera.zoom,initialSpan/55));

@@ -4,6 +4,8 @@ import {createMaterialLibrary} from '/factory-materials.js';
 import {buildGeometryGroups} from '/atlas-sectors.js';
 import {resourceCache,sha256} from '/atlas-resource-cache.js';
 import {UNITY_TO_VIEW_SCALE} from '/factory-coordinates.js';
+import {loadGeometryQuality,DEFAULT_GEOMETRY_QUALITY} from '/atlas-geometry-quality.js';
+import {loadTextureQuality,DEFAULT_TEXTURE_QUALITY} from '/atlas-texture-quality.js';
 
 const $=id=>document.getElementById(id),width=1440,height=960;
 const renderer=new THREE.WebGLRenderer({canvas:$('preview'),antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
@@ -16,7 +18,11 @@ async function json(url){const r=await fetch(url);if(!r.ok)throw new Error(`${ur
 async function capture(map){
   const started=performance.now();
   $('status').textContent=`${map.name}：读取场景…`;
-  const manifest=await json('/'+map.geometry);
+  const source=await json('/'+map.geometry);
+  const model=await loadGeometryQuality(source,map,DEFAULT_GEOMETRY_QUALITY);
+  const textures=await loadTextureQuality(source,map.id,DEFAULT_TEXTURE_QUALITY);
+  if(model.error||textures.error)throw model.error||textures.error;
+  const manifest={...model.manifest,textures:textures.manifest.textures};
   // Frame the full retained scene after scenery cleanup. Loot-only bounds can
   // crop roofs, building edges or ship decks even with every height enabled.
   const bounds={minX:manifest.bounds.min[0],maxX:manifest.bounds.max[0],minZ:manifest.bounds.min[2],maxZ:manifest.bounds.max[2]};
@@ -36,8 +42,8 @@ async function capture(map){
     const sectors=map.streamed?manifest.sectors:[{file:null,binary:manifest.binary,sha256:manifest.sha256}];
     for(let n=0;n<sectors.length;n++){
       const sector=sectors[n];$('status').textContent=`${map.name}：绘制分区 ${n+1}/${sectors.length}`;
-      const detail=sector.file?await json('/'+map.textureBase+sector.file):manifest;
-      const response=await fetch('/'+map.textureBase+sector.binary);if(!response.ok)throw new Error(`模型 HTTP ${response.status}`);
+      const detail=sector.file?await json(model.base+sector.file):manifest;
+      const response=await fetch(model.base+sector.binary);if(!response.ok)throw new Error(`模型 HTTP ${response.status}`);
       const buffer=await response.arrayBuffer();
       if(await sha256(buffer)!==sector.sha256)throw new Error(`${map.id} 模型校验失败`);
       // Keep the framebuffer and depth buffer while retiring each mesh batch.

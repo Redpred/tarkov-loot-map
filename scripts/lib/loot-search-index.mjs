@@ -73,7 +73,8 @@ export function createLootSearchBuilder(root,commit){
           // The source has candidates but their odds could not be established.
           const pool=kind==='loose'?point.candidates:data.pools[point.pool]?.items;
           if(!pool?.length)continue;
-          group=addGroup('unknown:'+modelId,new Set(pool.filter(c=>c.weight!==0).map(c=>c.tpl)).values().map(tpl=>[tpl,null]));
+          const ids=[...new Set(pool.filter(c=>c.weight!==0).map(c=>c.tpl))].sort();
+          group=addGroup('unknown:'+JSON.stringify(ids),ids.map(tpl=>[tpl,null]));
         }
       }
       const status=kind==='container'?data.items[point.containerTpl]:null;

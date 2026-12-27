@@ -149,7 +149,7 @@ else {
         case 'reload': win.reload(); break;
         case 'fullscreen': win.setFullScreen(!win.isFullScreen()); break;
         case 'about': {
-          const result = await dialog.showMessageBox(win, {type: 'info', title: '塔科夫物资地图', message: `塔科夫物资地图 ${app.getVersion()}`, detail: '桌面预览版 · 与网站共用前端界面\n\n完整安装包内置 13 张地图的默认资源，安装后可直接打开地图。资源默认保存在程序旁的 map-resources 文件夹。“检查更新”可下载新版，准备好后由你选择重启安装，地图资源、设置与任务进度保留。\n\n' + projectNoticeText() + '\n\n完整来源与许可见随包 THIRD_PARTY_NOTICES.txt。', buttons: ['确定', '作者 B 站主页'], defaultId: 0, cancelId: 0, noLink: true});
+          const result = await dialog.showMessageBox(win, {type: 'info', title: '塔科夫物资地图', message: `塔科夫物资地图 ${app.getVersion()}`, detail: '桌面预览版 · 与网站共用前端界面\n\n完整安装包内置全部地图的默认资源，安装后可直接打开地图。资源默认保存在程序旁的 map-resources 文件夹。“检查更新”可下载新版，准备好后由你选择重启安装，地图资源、设置与任务进度保留。\n\n' + projectNoticeText() + '\n\n完整来源与许可见随包 THIRD_PARTY_NOTICES.txt。', buttons: ['确定', '作者 B 站主页'], defaultId: 0, cancelId: 0, noLink: true});
           if (result.response === 1) openExternal(projectAuthor.url);
           return result;
         }

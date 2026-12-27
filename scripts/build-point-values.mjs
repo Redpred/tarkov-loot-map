@@ -74,6 +74,15 @@ const report=[];
 for(const map of maps){
   if(!map)throw new Error('Unknown map');
   const dataFile=path.join(root,'site',map.data),data=read(dataFile),loc=path.join(SPT_DB,'locations',map.spt),sourceFiles={};
+  if(map.clientOnly){
+    // Scene candidates carry no sampling weights. Keep each distinct candidate set searchable.
+    if(!data.sources.clientOnly||data.sources.spt)throw Error('Unexpected SPT data for '+map.id);
+    const points=Object.fromEntries(data.points.map(p=>[p.id,{probability:null,issues:['missing-content']}]));
+    if(search)await search.addMap(map,data,points,{},{});
+    else fs.writeFileSync(path.join(outDir,map.id+'.json'),JSON.stringify({schemaVersion:1,map:map.id,generatedAt:new Date().toISOString(),
+      source:{eftBuild:data.sources.atlas.eftBuild,atlasSHA256:sha(dataFile),files:{}},models:{},points}));
+    continue;
+  }
   for(const name of ['looseLoot.json','staticContainers.json','staticLoot.json','statics.json']){
     const file=path.join(loc,name);if(fs.existsSync(file)){sourceFiles[name]=sha(file);if(data.sources.spt?.files[name]!==sourceFiles[name])throw new Error(`${map.id}: stale atlas input ${name}`);}
   }

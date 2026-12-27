@@ -24,7 +24,7 @@ test('requested presets are exact, ordered and cumulative inside each real model
   }
 });
 
-test('all 13 maps use complete retained model bounds for the slider, all preset and custom cuts',()=>{
+test('all maps use complete retained model bounds for the slider, all preset and custom cuts',()=>{
   for(const map of Object.values(ATLAS_MAPS)){
     const manifest=read(map.geometry),range=createHeightRange(manifest.bounds);
     assert.equal(range.min,manifest.bounds.min[1],map.id);

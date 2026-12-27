@@ -5,6 +5,12 @@ import {createTaskStore} from '../../site/task-store.js';
 const point=(id,extra={})=>({id,kind:'loose',position:{x:1,y:2,z:3},candidates:[{tpl:'a',weight:1}],...extra});
 const goal=(id,type,extra={})=>({id,type,itemIds:['a'],mapIds:[],raw:{conditionType:type},...extra});
 function fixture(objectives,points){const task={id:'task1',objectives};const index=createTaskMapIndex({catalog:{tasks:[task]},data:{points,items:{a:{zh:'物品'}}},mapId:'factory'});return{index,entries:index.entries(['task1'])};}
+test('a client-only map cannot inherit collection or global tasks from an older catalog',()=>{
+  const task={id:'old',objectives:[goal('find','FindItem'),goal('kill','Kills',{locationScope:'any'})]};
+  const data={sources:{clientOnly:true,atlas:{eftBuild:49581}},points:[point('loot')],items:{a:{zh:'物品'}}};
+  const index=createTaskMapIndex({catalog:{tasks:[task]},data,mapId:'end_of_line'});
+  assert.deepEqual(index.entries(['old']),[]);
+});
 test('collection uses obtainable candidates; excludes plant/equipment/sale and invalid points',()=>{
   const p=point('loot'),zero=point('zero',{candidates:[{tpl:'a',weight:0}]}),out=point('outside',{outsideClientEnvelope:true});
   const {entries}=fixture([goal('find','FindItem'),goal('sell','SellItemToTrader'),goal('plant','LeaveItemAtLocation')],[p,zero,out]);

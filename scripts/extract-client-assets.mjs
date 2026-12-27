@@ -8,7 +8,8 @@ import {verifyClientSnapshot} from './lib/client-snapshot.mjs';
 import {assertNoLinks} from './lib/desktop-offline-profile.mjs';
 const root=path.resolve(import.meta.dirname,'..'),atlas=path.join(root,'work/atlas');
 const revision='5779530d9a45654df0027b6876bc1060e03cef94';
-const folders={factory:'Factory_Rework',streets:'City',customs:'Custom',woods:'Woods',shoreline:'shorline',interchange:'Shopping_Mall',reserve:'Reserve_Base',labs:'Laboratory',ground_zero:'Sandbox',labyrinth:'Labyrinth',terminal:'Terminal',icebreaker:'Icebreaker',lighthouse:'Lighthouse'};
+import {ATLAS_MAPS} from '../site/atlas-maps.js';
+const folders=Object.fromEntries(Object.values(ATLAS_MAPS).map(map=>[map.id,map.folder]));
 const {values}=parseArgs({options:{snapshot:{type:'string'},out:{type:'string'},map:{type:'string',default:'factory'},jobs:{type:'string',default:'3'},plan:{type:'boolean'},prepare:{type:'boolean'},icons:{type:'boolean'},match:{type:'string',default:'.*'},help:{type:'boolean'}}});
 if(values.help){console.log('extract-client-assets.mjs --snapshot=work/<verified-copy> --out=work/<new-export> [--map=factory,streets|all] [--jobs=3] [--plan] [--prepare]\nUse --icons [--match=<regex>] to export Unity Texture2D/Sprite images instead of maps. --prepare installs the pinned Atlas/Python tools. Output never replaces site/data.');process.exit(0);}
 assert(values.snapshot&&values.out,'--snapshot and --out are required');
@@ -45,6 +46,13 @@ if(values.plan){console.log(JSON.stringify(plan.map(({id,levels,missingLevels})=
 assert(plan.every(map=>map.missingLevels.length===0),'Snapshot lacks required scenes; inspect extraction-plan.json and create a complete snapshot');
 for(const map of plan){
   const levels=map.levels.join(',');
+  if(map.id==='end_of_line'){
+    // This location postdates the pinned Atlas map catalogue.
+    const dir=path.join(env.EFT_TARKMAP_ROOT,'maps',map.dataset);
+    await fs.mkdir(dir,{recursive:true});
+    await fs.writeFile(path.join(dir,'config.json'),JSON.stringify({schema_version:1,id:map.dataset,name:'End of the Line',
+      source:{type:'unity_eft_v2',unity_location:map.folder,levels:map.levels,root:'eft_assets/'+map.dataset,scene:'scene.json',mesh_dir:'meshes',texture_dir:'tex'}}));
+  }
   await python(path.join(atlas,'extraction/unity/extract_parallel.py'),'--levels',levels,'--name',map.dataset,'--jobs',String(jobs));
   await python(path.join(atlas,'extraction/intel/extract_gamedata.py'),map.dataset,'--levels='+levels);
   const target=path.join(output,'site/data/atlas',map.id==='factory'?'':map.id);

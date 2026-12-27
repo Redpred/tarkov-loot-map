@@ -15,7 +15,7 @@ import {servePreparedGeometry,serveResourcePack} from './prepared-delivery.mjs';
 import {createDesktopArchiveHandler} from './desktop-resource-archive.mjs';
 
 export const MAX_GEOMETRY_CHUNK = 4 * 1024 * 1024;
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.wasm':'application/wasm','.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.ico':'image/x-icon','.png':'image/png','.webp':'image/webp','.wasm':'application/wasm','.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'};
 
 function json(res,status,value,code){
   const body=JSON.stringify(value);

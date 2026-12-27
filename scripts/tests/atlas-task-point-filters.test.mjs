@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {ATLAS_MAPS} from '../../site/atlas-maps.js';
 import {createTaskPointIndex,taskObjectiveKey,taskPointKeys,taskSelectionState,selectTaskObjectives} from '../../site/atlas-task-point-index.js';
 import {buildPointTypes,matchesPointTypes} from '../../site/atlas-point-types.js';
 
@@ -53,9 +54,9 @@ test('search matches task names, full goal descriptions, English, compatibility 
   assert.equal(index.search('q2 same')[0].task.id,'q2');
   assert.equal(index.search('不存在').length,0);assert.equal(index.search('   ').length,0);
 });
-test('all thirteen current task layers expose every located objective once, with descriptive searchable names',()=>{
+test('all current task layers expose every located objective once, with descriptive searchable names',()=>{
   const directory=new URL('../../site/data/tasks/maps/',import.meta.url),files=fs.readdirSync(directory).filter(name=>name.endsWith('.json'));
-  assert.equal(files.length,13);
+  assert.deepEqual(files.sort(),Object.keys(ATLAS_MAPS).map(id=>id+'.json').sort());
   for(const file of files){
     const data=JSON.parse(fs.readFileSync(new URL(file,directory))),index=createTaskPointIndex(data),expected=new Map();
     for(const point of data.points){

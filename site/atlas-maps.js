@@ -33,6 +33,11 @@ const additions=[
     heightBands:[band('underground','下部',-80,0),band('ground','0–8 m',0,8),band('upper','8–16 m',8,16),band('high','16 m 以上',16,160)]},
   {id:'lighthouse',spt:'lighthouse',atlas:'lighthouse',folder:'Lighthouse',dev:'lighthouse',name:'灯塔',en:'LIGHTHOUSE',thumb:'Lighthouse',cut:250,minHeight:-120,maxHeight:250,initialSpan:400,maxViewSpan:2200,defaultBand:'all',outdoor:true,minLootBuild:47242,skipLegacyRegions:true,
     heightBands:[band('low','低处',-120,0),band('ground','0–40 m',0,40),band('upper','40–80 m',40,80),band('high','80 m 以上',80,250)]},
+  {id:'end_of_line',spt:'endofline',atlas:'end_of_line',folder:'End_of_line',name:'尽头',en:'END OF THE LINE',clientOnly:true,minClientBuild:49581,
+    cut:8.35,minHeight:-45,maxHeight:110,initialSpan:195,maxViewSpan:560,initialCut:7.68,defaultBand:'ground',labelHeight:5.44,skipLegacyRegions:true,
+    heightBands:[band('depot','地下车场',-45,-24.86),band('station','车站上层',-24.86,-18.75),band('platform','高架平台',-18.75,-9.52),
+      band('tunnel','地下通道',-9.52,-1.4),band('link','连接通道',-1.4,3.37),band('ground','TerraGroup 层',3.37,8.35),band('living','生活层',8.35,12.8),
+      band('middle','夹层',12.8,16.85),band('medical','医疗层',16.85,20.7),band('passage','上层通道',20.7,24.2),band('upper','上层',24.2,110)]},
 ];
 for(const map of additions)ATLAS_MAPS[map.id]={...map,data:`data/${map.id}-atlas.json`,geometry:`data/atlas/${map.id}/${map.id}-sectors.json`,textureBase:`data/atlas/${map.id}/`,endpoint:`api/${map.id}-geometry`,settingsKey:`${map.id}-marker-icons-v1`,streamed:true};
 Object.assign(ATLAS_MAPS.factory,{dev:'factory',folder:'Factory_Rework',thumb:'Factory'});

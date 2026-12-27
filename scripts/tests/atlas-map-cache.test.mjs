@@ -38,7 +38,7 @@ test('completion requires every current hash and byte size; other qualities and 
 test('directory reads only lightweight plans for cached maps, reuses plans and handles offline state truthfully',async()=>{
   let calls=0,time=0,offline=false;
   const reader=createMapCacheReader({cache:{inventory:async()=>({available:true,records:rows()})},now:()=>time,fetcher:async url=>{calls++;assert.match(url,/^api\/cache-plan\/factory\?/);if(offline)throw Error('offline');return Response.json(plan);}});
-  const first=await reader.read(quality);assert.equal(first.maps.length,13);assert.equal(first.maps.find(m=>m.mapId==='factory').state,'complete');assert.equal(calls,1);
+  const first=await reader.read(quality);assert.deepEqual(first.maps.map(m=>m.mapId),Object.keys(ATLAS_MAPS));assert.equal(first.maps.find(m=>m.mapId==='factory').state,'complete');assert.equal(calls,1);
   await reader.read(quality);assert.equal(calls,1);
   time=60001;offline=true;const unknown=await reader.read(quality);assert.equal(calls,2);assert.equal(unknown.maps[0].state,'unknown');
   const empty=createMapCacheReader({cache:{inventory:async()=>({available:true,records:[]})},fetcher:()=>{throw Error('No downloads permitted');}});

@@ -54,6 +54,11 @@ test('all default maps cover their dedicated keys with unique leaves and valid g
   const pin=read('data/spt-source.json'),totals=[];
   for(const map of Object.values(ATLAS_MAPS)){
     const data=read('site/'+map.data),result=buildFixedKeyIndex(data);
+    if(map.clientOnly){
+      assert.equal(data.sources.spt,null);
+      assert.equal(result.rows.length,0,'Scene references alone cannot establish a fixed spawn');
+      continue;
+    }
     assert.equal(data.sources.spt.commit,pin.commit);
     const expected=data.points.filter(p=>{
       if(p.kind!=='loose'||!p.position||p.outsideClientEnvelope||p.active===false)return false;

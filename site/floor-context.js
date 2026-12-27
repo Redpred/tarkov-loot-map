@@ -62,13 +62,12 @@ export function createFloorContext(reg, layout, floors, plane, scene, directory,
   background.position.copy(plane.position);
   background.visible = false;
   scene.add(background);
-  let selected, version = 0, mini;
+  let selected, mini;
   function hide() {
     background.visible = false;
     detail.hide();
   }
   function clear() {
-    version++;
     selected = null;
     mini = null;
     hide();
@@ -76,24 +75,26 @@ export function createFloorContext(reg, layout, floors, plane, scene, directory,
     material.map = null;
     detail.clear();
   }
-  async function select(id, active, prepare, signal) {
+  // Decoding must not hide the background of the floor still on screen.
+  async function readLayers(id, prepare, signal) {
+    const lower = lowerFloors.get(id);
+    if (!lower || (selected === id && material.map)) return [];
+    return Promise.all(lower.map(floor => prepare(floor, signal)));
+  }
+  function select(id, active, entries) {
     if (selected === id && material.map) return;
-    const ticket = ++version;
     selected = id;
     mini = null;
     hide();
     material.map?.dispose();
     material.map = null;
-    const lower = lowerFloors.get(id);
-    if (!lower) return;
-    const entries = await Promise.all(lower.map(floor => prepare(floor, signal)));
-    if (ticket !== version || signal.aborted) return;
+    if (!entries.length) return;
     const sheet = canvas(active.width, active.height);
     const ctx = sheet.getContext('2d');
     for (const entry of entries) ctx.drawImage(entry.texture.image, 0, 0);
     const texture = new THREE.CanvasTexture(sheet);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.name = lower.join('+');
+    texture.name = lowerFloors.get(id).join('+');
     material.map = texture;
     material.needsUpdate = true;
     mini = canvas(active.width, active.height);
@@ -102,10 +103,9 @@ export function createFloorContext(reg, layout, floors, plane, scene, directory,
     miniCtx.drawImage(sheet, 0, 0);
     miniCtx.globalAlpha = 1;
     miniCtx.drawImage(active, 0, 0);
-    invalidate();
   }
   function render(camera, width) {
     if (material.map) background.visible = !detail.update(camera, width, selected, material.map);
   }
-  return {select, render, clear, hide, get minimap() { return mini; }};
+  return {readLayers, select, render, clear, hide, get minimap() { return mini; }};
 }

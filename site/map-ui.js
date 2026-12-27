@@ -57,13 +57,18 @@ export function installMapUI({map,layout,zoom,isFirstPerson,onSkinChange,onFilte
     pane.scrollTop=0;
   };
   actions.append(fold);
-  function bindShortcuts(types,selection){
+  function bindShortcuts(types,selection,onEnable){
     const controls=[];
-    for(const [name,test] of [['撤离点',/^poi:extract_/],['出生点',/^poi:spawn_/],['玩偶',/^loose:figurine-/],['固定钥匙',/^fixed-key:/]]){
+    for(const [name,test] of [['撤离点',/^poi:extract_/],['出生点',/^poi:spawn_/],['UN 区',/^poi:un_(zone|post)$/],['玩偶',/^loose:figurine-/],['固定钥匙',/^fixed-key:/]]){
       const keys=types.keys.filter(key=>test.test(key));
       if(!keys.length)continue;
       const button=document.createElement('button');button.type='button';button.textContent=name;
-      button.onclick=()=>selection.setMany(keys,!keys.every(key=>selection.keys.has(key)));
+      if(name==='UN 区')button.title='显示或隐藏 UN 管制区和检查站';
+      button.onclick=()=>{
+        const enable=!keys.every(key=>selection.keys.has(key));
+        selection.setMany(keys,enable);
+        if(enable)onEnable?.(keys);
+      };
       quick.append(button);controls.push({keys,button});
     }
     function sync(){

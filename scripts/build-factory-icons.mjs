@@ -9,7 +9,8 @@ const cacheArg=process.argv.indexOf('--cache');
 const cache=cacheArg>=0?process.argv[cacheArg+1]:path.join(process.env.LOCALAPPDATA,'Temp/Battlestate Games/EscapeFromTarkov/Icon Cache/live');
 const source=JSON.parse(await fs.readFile(path.join(root,'data/atlas/factory-icon-sources.json'),'utf8'));
 const archive=path.join(root,'work/atlas-item-icons');
-const out=path.join(root,'site/data/icons/factory');
+const outArg=process.argv.indexOf('--out');
+const out=path.resolve(root,outArg>=0?process.argv[outArg+1]:'site/data/icons/factory');
 await fs.mkdir(archive,{recursive:true});await fs.mkdir(out,{recursive:true});
 const hash=buffer=>crypto.createHash('sha256').update(buffer).digest('hex');
 const tile=96,columns=8,entries={},items={},layers=[];
@@ -84,6 +85,10 @@ const legacySymbols={...Object.fromEntries(Object.entries(replacements).map(([ke
 for(const [key,target] of Object.entries(legacySymbols))if(!activeSymbols.has(key))entries[key]={...entries[target]};
 for(const [key,entry] of Object.entries(entries))entry.name ||= FAMILIES[key]?.[0]||entry.representative||key;
 for(const key of Object.keys(FAMILIES))if(!entries[key])throw new Error('Missing family icon: '+key);
+for(const [key,name] of [['un-zone','UN 管制区'],['un-post','UN 检查站']]){
+  const sourceFile=`icon/symbols/${key}.svg`,bytes=await fs.readFile(path.join(root,sourceFile));
+  await add('map-'+key,bytes,{source:'project-svg-symbol',sourceFile,sourceSha256:hash(bytes),name,representative:name});
+}
 const height=Math.ceil(layers.length/columns)*tile,width=columns*tile;
 const atlas=await sharp({create:{width,height,channels:4,background:'#00000000'}}).composite(layers).png().toBuffer();
 await fs.writeFile(path.join(out,'atlas.png'),atlas);

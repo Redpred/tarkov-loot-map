@@ -25,7 +25,7 @@ for(const map of Object.values(ATLAS_MAPS)){
   const result={mapId:map.id,points:0,buildings:0};
   for(const [basePath,volumePath] of [[`site/data/${map.id}-pois.json`,`data/volumes/${map.id}.json`],[`site/data/tasks/maps/${map.id}.json`,`data/tasks/volumes/${map.id}.json`]]){
     const base=read(path.join(root,basePath)),sidecar=read(path.join(directory,volumePath));
-    assert.equal(sidecar.mapId,map.id);assert.equal(sidecar.eftBuild,base.sources.spt.eftBuild);assert.equal(sidecar.baseSha256,canonical(base));
+    assert.equal(sidecar.mapId,map.id);assert.equal(sidecar.eftBuild,(base.sources.spt??base.sources.atlas).eftBuild);assert.equal(sidecar.baseSha256,canonical(base));
     const byId=new Map(base.points.map(p=>[p.id,p]));
     assert.equal(base.points.filter(p=>p.outline?.length>=3&&!sidecar.points[p.id]).length,0,`${map.id}: original area without volume`);
     for(const [id,volumes] of Object.entries(sidecar.points)){

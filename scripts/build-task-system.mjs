@@ -22,7 +22,8 @@ for(const entry of manifest.files){const file=path.join(pkg,entry.path);if(hash(
 const source={packagePath,manifestSha256:pointer.manifestSha256,sptCommit:manifest.spt.commit,version:manifest.spt.version,eftBuild:manifest.eft.build,localization:'SPT game ch dictionary; quest-local text precedes global text',grouping:'tierAccessory 0 = core, 1..4 = loyalty groups; absent fields flagged, not inferred',coordinateSystem:'Unity XYZ; existing renderer flips Z once'};
 const quests=read(path.join(db,'templates/quests.json')),templates=read(path.join(db,'templates/items.json'));
 const locales={ch:read(path.join(db,'locales/global/ch.json')),en:read(path.join(db,'locales/global/en.json'))};
-const maps=Object.values(ATLAS_MAPS),locationBases={};
+// The pinned task package only covers maps with matching server data.
+const maps=Object.values(ATLAS_MAPS).filter(map=>!map.clientOnly),locationBases={};
 for(const name of fs.readdirSync(path.join(db,'locations'))){const file=path.join(db,'locations',name,'base.json');if(fs.existsSync(file))locationBases[name]=read(file);}
 const mapIndex=createTaskMapIndex(maps,locationBases),traderBases={};
 for(const name of fs.readdirSync(path.join(db,'traders'))){const file=path.join(db,'traders',name,'base.json');if(fs.existsSync(file))traderBases[name]=read(file);}

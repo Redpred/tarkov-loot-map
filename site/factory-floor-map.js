@@ -130,15 +130,21 @@ export async function createFactoryFloorMap(reg, scene, renderer, invalidate, di
     controller??=new AbortController();
     const {signal}=controller;
     try{
-      const cached=overviews.get(id);
-      const entry=cached?.texture?cached:await prepare(id,signal);
+      const [entry,layers]=await Promise.all([
+        prepare(id,signal),
+        context.readLayers(id,prepare,signal).catch(error=>{
+          if(!signal.aborted&&ticket===revision)console.warn('低层背景读取失败',error);
+          return [];
+        })
+      ]);
       if(ticket!==revision||signal.aborted)return false;
+      // Commit the overview, lower floors and minimap together, after the last await.
+      entry.coverage??=pixels(entry.texture.image,w,h,3);
+      context.select(id,entry.texture.image,layers);
       overviews.delete(id);overviews.set(id,entry);
-      material.map=entry.texture;coverage=entry.coverage??=pixels(entry.texture.image,w,h,3);loaded=id;
+      material.map=entry.texture;coverage=entry.coverage;loaded=id;
       enabled=visible();plane.visible=enabled;
-      void context.select(id,entry.texture.image,prepare,signal).catch(error=>{
-        if(!signal.aborted)console.warn('低层背景读取失败',error);
-      }).finally(trim);
+      trim();
       invalidate();
       return true;
     }catch(error){if(ticket!==revision||signal.aborted)return false;throw error;}
